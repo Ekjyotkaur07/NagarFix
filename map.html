@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Live Map — NagarFix</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Leaflet Heatmap -->
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <!-- Marker Cluster -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    #map { width:100%; height:calc(100vh - 116px); z-index:1; }
+    .filter-btn { border:1.5px solid #e5e7eb; transition:all 0.2s; white-space:nowrap; }
+    .filter-btn.active { border-color:#16a34a; background:#f0fdf4; color:#166534; }
+    .issue-sheet { transition:transform 0.3s cubic-bezier(0.4,0,0.2,1); }
+    .badge-resolved { background:#dcfce7; color:#166534; }
+    .badge-progress { background:#fef9c3; color:#854d0e; }
+    .badge-reported { background:#fee2e2; color:#991b1b; }
+    .badge-verified { background:#dbeafe; color:#1e40af; }
+    .map-toggle { backdrop-filter:blur(10px); background:rgba(255,255,255,0.95); }
+    .spinner { border:3px solid #f3f3f3; border-top:3px solid #16a34a; border-radius:50%; width:18px; height:18px; animation:spin 0.8s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .leaflet-popup-content-wrapper { border-radius:16px !important; padding:0 !important; overflow:hidden; box-shadow:0 8px 24px rgba(0,0,0,0.12) !important; }
+    .leaflet-popup-content { margin:0 !important; }
+    .leaflet-popup-tip-container { display:none; }
+  </style>
+</head>
+<body class="bg-gray-50 overflow-hidden">
+
+  <!-- TOP BAR -->
+  <div class="bg-white border-b border-gray-100 px-4 py-3 flex items-center gap-3 z-30 relative">
+    <a href="index.html" class="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-gray-100 transition-colors flex-shrink-0">
+      <i class="ti ti-arrow-left text-gray-600 text-lg"></i>
+    </a>
+    <div class="flex-1 relative">
+      <i class="ti ti-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+      <input type="text" id="searchInput" placeholder="Search area, issue type..."
+        class="w-full bg-gray-100 rounded-xl pl-8 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-green-200"
+        oninput="filterBySearch(this.value)"/>
+    </div>
+    <button onclick="centerOnMe()" class="w-9 h-9 bg-green-600 rounded-xl flex items-center justify-center flex-shrink-0 shadow-md shadow-green-200">
+      <i class="ti ti-current-location text-white text-base"></i>
+    </button>
+  </div>
+
+  <!-- FILTER STRIP -->
+  <div class="bg-white border-b border-gray-100 px-4 py-2 flex gap-2 overflow-x-auto z-30 relative" style="scrollbar-width:none">
+    <button onclick="setFilter('all')" class="filter-btn active text-xs font-semibold px-3 py-1.5 rounded-full" data-filter="all">All Issues</button>
+    <button onclick="setFilter('pothole')" class="filter-btn text-xs font-semibold px-3 py-1.5 rounded-full" data-filter="pothole">🛣️ Pothole</button>
+    <button onclick="setFilter('garbage')" class="filter-btn text-xs font-semibold px-3 py-1.5 rounded-full" data-filter="garbage">🗑️ Garbage</button>
+    <button onclick="setFilter('leakage')" class="filter-btn text-xs font-semibold px-3 py-1.5 rounded-full" data-filter="leakage">💧 Leakage</button>
+    <button onclick="setFilter('streetlight')" class="filter-btn text-xs font-semibold px-3 py-1.5 rounded-full" data-filter="streetlight">💡 Streetlight</button>
+    <button onclick="setFilter('sewage')" class="filter-btn text-xs font-semibold px-3 py-1.5 rounded-full" data-filter="sewage">🌊 Sewage</button>
+  </div>
+
+  <!-- MAP -->
+  <div class="relative">
+    <div id="map"></div>
+
+    <!-- MAP TYPE TOGGLE -->
+    <div class="absolute top-3 right-3 map-toggle rounded-2xl shadow-lg overflow-hidden z-20 flex" style="z-index:999">
+      <button onclick="setMapMode('pins')" id="btnPins"
+        class="px-3 py-2 text-xs font-semibold text-green-700 bg-green-50 flex items-center gap-1.5 transition-colors">
+        <i class="ti ti-map-pin"></i> Pins
+      </button>
+      <button onclick="setMapMode('heat')" id="btnHeat"
+        class="px-3 py-2 text-xs font-semibold text-gray-500 flex items-center gap-1.5 transition-colors">
+        <i class="ti ti-flame"></i> Heatmap
+      </button>
+    </div>
+
+    <!-- STATS OVERLAY -->
+    <div class="absolute top-3 left-3 map-toggle rounded-2xl shadow-lg px-3 py-2" style="z-index:999">
+      <div class="flex items-center gap-3 text-xs">
+        <div class="text-center">
+          <div id="statTotal" class="font-bold text-gray-800">—</div>
+          <div class="text-gray-400">Total</div>
+        </div>
+        <div class="w-px h-6 bg-gray-200"></div>
+        <div class="text-center">
+          <div id="statOpen" class="font-bold text-red-500">—</div>
+          <div class="text-gray-400">Open</div>
+        </div>
+        <div class="w-px h-6 bg-gray-200"></div>
+        <div class="text-center">
+          <div id="statResolved" class="font-bold text-green-600">—</div>
+          <div class="text-gray-400">Fixed</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOADING -->
+    <div id="mapLoading" class="absolute inset-0 bg-white/80 flex items-center justify-center" style="z-index:998">
+      <div class="text-center">
+        <div class="spinner mx-auto mb-3"></div>
+        <p class="text-sm text-gray-500 font-medium">Loading issues...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ISSUE BOTTOM SHEET -->
+  <div id="issueSheet" class="issue-sheet fixed bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl max-w-xl mx-auto translate-y-full" style="z-index:1000">
+    <div class="px-4 pt-3 pb-2">
+      <div class="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-4 cursor-pointer" onclick="closeSheet()"></div>
+      <div class="flex items-start gap-3 mb-3">
+        <div id="sheetPhoto" class="w-16 h-16 bg-gray-100 rounded-2xl flex-shrink-0 overflow-hidden flex items-center justify-center">
+          <i class="ti ti-photo text-gray-300 text-2xl"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-start justify-between gap-2">
+            <h3 id="sheetTitle" class="font-bold text-base text-gray-900 leading-tight"></h3>
+            <span id="sheetBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0"></span>
+          </div>
+          <p class="text-xs text-gray-400 mt-1 flex items-center gap-1">
+            <i class="ti ti-map-pin"></i><span id="sheetAddr"></span>
+          </p>
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        <div class="bg-gray-50 rounded-xl p-2.5 text-center">
+          <div class="text-xs text-gray-400 mb-0.5">Severity</div>
+          <div id="sheetSeverity" class="text-sm font-bold"></div>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-2.5 text-center">
+          <div class="text-xs text-gray-400 mb-0.5">Votes</div>
+          <div id="sheetVotes" class="text-sm font-bold text-gray-800"></div>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-2.5 text-center">
+          <div class="text-xs text-gray-400 mb-0.5">Dept</div>
+          <div id="sheetDept" class="text-sm font-bold text-gray-800 truncate"></div>
+        </div>
+      </div>
+      <p id="sheetUrgency" class="text-xs text-gray-500 italic bg-green-50 rounded-xl px-3 py-2 mb-3 hidden"></p>
+      <div class="flex gap-2 pb-4">
+        <button onclick="voteIssue()" id="voteBtn"
+          class="flex-1 bg-green-600 text-white py-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2">
+          <i class="ti ti-thumb-up"></i> Confirm Issue
+        </button>
+        <a id="sheetDetailLink" href="#"
+          class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2">
+          <i class="ti ti-eye"></i> View Details
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAB -->
+  <a href="report.html" class="fixed bottom-24 right-4 w-14 h-14 bg-green-600 rounded-full flex items-center justify-center shadow-xl shadow-green-300 md:bottom-6" style="z-index:999">
+    <i class="ti ti-plus text-white text-2xl"></i>
+  </a>
+
+  <!-- BOTTOM NAV -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 flex justify-around items-center py-3 px-4 md:hidden" style="z-index:999">
+    <a href="index.html" class="flex flex-col items-center gap-0.5 text-gray-400"><i class="ti ti-home text-xl"></i><span class="text-xs">Home</span></a>
+    <a href="map.html" class="flex flex-col items-center gap-0.5 text-green-600"><i class="ti ti-map text-xl"></i><span class="text-xs font-medium">Map</span></a>
+    <a href="report.html" class="flex flex-col items-center gap-0.5 -mt-5">
+      <div class="w-12 h-12 bg-green-600 rounded-full flex items-center justify-center shadow-lg shadow-green-300">
+        <i class="ti ti-plus text-white text-xl"></i>
+      </div>
+    </a>
+    <a href="dashboard.html" class="flex flex-col items-center gap-0.5 text-gray-400"><i class="ti ti-chart-bar text-xl"></i><span class="text-xs">Stats</span></a>
+    <a href="profile.html" class="flex flex-col items-center gap-0.5 text-gray-400"><i class="ti ti-user text-xl"></i><span class="text-xs">Profile</span></a>
+  </nav>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
+    import { getFirestore, collection, getDocs, doc, updateDoc, increment, getDoc, addDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCCwxMjiGmfSbcTbbOSK4cYfhxsMAd4PBI",
+      authDomain: "nagarfix-38aba.firebaseapp.com",
+      projectId: "nagarfix-38aba",
+      storageBucket: "nagarfix-38aba.firebasestorage.app",
+      messagingSenderId: "361272465639",
+      appId: "1:361272465639:web:21243dde4a27584e1b6a42"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // ── STATE ──────────────────────────────────────────────
+    let map, heatLayer, markerCluster;
+    let allIssues = [];
+    let currentFilter = 'all';
+    let currentMode = 'pins';
+    let currentUser = null;
+    let selectedIssueId = null;
+
+    // ── INIT MAP ───────────────────────────────────────────
+    map = L.map('map', { zoomControl: true }).setView([26.9124, 75.7873], 13);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors',
+      maxZoom: 19
+    }).addTo(map);
+
+    map.on('click', closeSheet);
+
+    // ── LOAD ISSUES ────────────────────────────────────────
+    async function loadIssues() {
+      try {
+        const q = query(collection(db, 'issues'), orderBy('reportedAt', 'desc'));
+        const snap = await getDocs(q);
+        allIssues = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        updateStats(allIssues);
+        renderMarkers(allIssues);
+        document.getElementById('mapLoading').style.display = 'none';
+
+        // Center on user
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(pos => {
+            map.setView([pos.coords.latitude, pos.coords.longitude], 14);
+            L.circleMarker([pos.coords.latitude, pos.coords.longitude], {
+              radius: 8, fillColor: '#4285f4', fillOpacity: 1, color: '#fff', weight: 2
+            }).addTo(map).bindPopup('📍 You are here');
+          });
+        }
+      } catch(e) {
+        console.error(e);
+        document.getElementById('mapLoading').style.display = 'none';
+      }
+    }
+
+    // ── STATS ──────────────────────────────────────────────
+    function updateStats(issues) {
+      document.getElementById('statTotal').textContent = issues.length;
+      document.getElementById('statOpen').textContent = issues.filter(i => i.status !== 'resolved').length;
+      document.getElementById('statResolved').textContent = issues.filter(i => i.status === 'resolved').length;
+    }
+
+    // ── MARKERS ────────────────────────────────────────────
+    function renderMarkers(issues) {
+      if (markerCluster) map.removeLayer(markerCluster);
+      if (heatLayer) map.removeLayer(heatLayer);
+
+      const filtered = currentFilter === 'all' ? issues : issues.filter(i => i.category === currentFilter);
+
+      if (currentMode === 'heat') {
+        const heatData = filtered
+          .filter(i => i.location?.lat && i.location?.lng)
+          .map(i => [
+            i.location.lat, i.location.lng,
+            i.status === 'resolved' ? 0.2 : i.severity === 'high' ? 1.0 : i.severity === 'medium' ? 0.6 : 0.3
+          ]);
+        heatLayer = L.heatLayer(heatData, { radius: 35, blur: 20, maxZoom: 17,
+          gradient: { 0.2: '#00ff00', 0.5: '#ffff00', 0.8: '#ff8000', 1.0: '#ff0000' }
+        }).addTo(map);
+        return;
+      }
+
+      markerCluster = L.markerClusterGroup({ maxClusterRadius: 40 });
+
+      filtered.forEach(issue => {
+        if (!issue.location?.lat || !issue.location?.lng) return;
+        const color = markerColor(issue);
+        const size = issue.severity === 'high' ? 16 : issue.severity === 'medium' ? 13 : 10;
+
+        const icon = L.divIcon({
+          html: `<div style="width:${size}px;height:${size}px;background:${color};border:2px solid white;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,0.3)"></div>`,
+          className: '', iconSize: [size, size], iconAnchor: [size/2, size/2]
+        });
+
+        const marker = L.marker([issue.location.lat, issue.location.lng], { icon });
+        marker.on('click', (e) => { L.DomEvent.stopPropagation(e); openSheet(issue); });
+        markerCluster.addLayer(marker);
+      });
+
+      map.addLayer(markerCluster);
+    }
+
+    function markerColor(issue) {
+      if (issue.status === 'resolved') return '#22c55e';
+      if (issue.status === 'in_progress') return '#f59e0b';
+      if (issue.status === 'verified') return '#3b82f6';
+      if (issue.severity === 'high') return '#ef4444';
+      if (issue.severity === 'medium') return '#f97316';
+      return '#94a3b8';
+    }
+
+    // ── FILTER ─────────────────────────────────────────────
+    window.setFilter = (filter) => {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === filter));
+      const filtered = filter === 'all' ? allIssues : allIssues.filter(i => i.category === filter);
+      updateStats(filtered);
+      renderMarkers(allIssues);
+    };
+
+    window.filterBySearch = (val) => {
+      const v = val.toLowerCase();
+      const filtered = allIssues.filter(i =>
+        (i.title||'').toLowerCase().includes(v) ||
+        (i.category||'').toLowerCase().includes(v) ||
+        (i.location?.address||'').toLowerCase().includes(v)
+      );
+      updateStats(filtered);
+      renderMarkers(filtered);
+    };
+
+    // ── MAP MODE ───────────────────────────────────────────
+    window.setMapMode = (mode) => {
+      currentMode = mode;
+      document.getElementById('btnPins').className = `px-3 py-2 text-xs font-semibold flex items-center gap-1.5 transition-colors ${mode==='pins'?'text-green-700 bg-green-50':'text-gray-500'}`;
+      document.getElementById('btnHeat').className = `px-3 py-2 text-xs font-semibold flex items-center gap-1.5 transition-colors ${mode==='heat'?'text-green-700 bg-green-50':'text-gray-500'}`;
+      renderMarkers(allIssues);
+    };
+
+    // ── CENTER ON ME ───────────────────────────────────────
+    window.centerOnMe = () => {
+      navigator.geolocation.getCurrentPosition(pos => {
+        map.setView([pos.coords.latitude, pos.coords.longitude], 15);
+      }, () => alert('Could not get your location.'));
+    };
+
+    // ── BOTTOM SHEET ───────────────────────────────────────
+    function openSheet(issue) {
+      selectedIssueId = issue.id;
+
+      document.getElementById('sheetPhoto').innerHTML = issue.photoURL
+        ? `<img src="${issue.photoURL}" class="w-full h-full object-cover" alt="issue"/>`
+        : `<i class="ti ti-alert-circle text-gray-300 text-2xl"></i>`;
+
+      document.getElementById('sheetTitle').textContent = issue.title || 'Untitled Issue';
+
+      const bConfig = { reported:['badge-reported','Reported'], verified:['badge-verified','Verified'], in_progress:['badge-progress','In Progress'], resolved:['badge-resolved','Resolved'] };
+      const [bc, bl] = bConfig[issue.status] || ['badge-reported','Reported'];
+      const badge = document.getElementById('sheetBadge');
+      badge.className = `text-xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0 ${bc}`;
+      badge.textContent = bl;
+
+      document.getElementById('sheetAddr').textContent = issue.location?.address || 'Location unknown';
+      document.getElementById('sheetSeverity').textContent = issue.severity ? issue.severity.charAt(0).toUpperCase()+issue.severity.slice(1) : '—';
+      document.getElementById('sheetSeverity').className = `text-sm font-bold ${issue.severity==='high'?'text-red-500':issue.severity==='medium'?'text-yellow-500':'text-green-500'}`;
+      document.getElementById('sheetVotes').textContent = issue.votes || 0;
+      document.getElementById('sheetDept').textContent = issue.department || 'Municipal';
+
+      const urgEl = document.getElementById('sheetUrgency');
+      if (issue.urgencyNote) { urgEl.textContent = issue.urgencyNote; urgEl.classList.remove('hidden'); }
+      else urgEl.classList.add('hidden');
+
+      document.getElementById('sheetDetailLink').href = `issue.html?id=${issue.id}`;
+      document.getElementById('voteBtn').innerHTML = '<i class="ti ti-thumb-up"></i> Confirm Issue';
+      document.getElementById('voteBtn').disabled = false;
+      document.getElementById('voteBtn').className = 'flex-1 bg-green-600 text-white py-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2';
+
+      document.getElementById('issueSheet').classList.remove('translate-y-full');
+    }
+
+    window.closeSheet = () => {
+      document.getElementById('issueSheet').classList.add('translate-y-full');
+      selectedIssueId = null;
+    };
+
+    // ── VOTE ───────────────────────────────────────────────
+    window.voteIssue = async () => {
+      if (!currentUser) { alert('Sign in to verify issues.'); return; }
+      if (!selectedIssueId) return;
+
+      const voteId = `${selectedIssueId}_${currentUser.uid}`;
+      const voteRef = doc(db, 'votes', voteId);
+      const voteSnap = await getDoc(voteRef);
+      if (voteSnap.exists()) { alert('You already verified this issue!'); return; }
+
+      const btn = document.getElementById('voteBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<div class="spinner" style="border-top-color:white;width:16px;height:16px;border-width:2px"></div>';
+
+      try {
+        await addDoc(collection(db, 'votes'), { issueId: selectedIssueId, userId: currentUser.uid, votedAt: serverTimestamp() });
+
+        const issueRef = doc(db, 'issues', selectedIssueId);
+        const issueSnap = await getDoc(issueRef);
+        const newVotes = (issueSnap.data()?.votes || 0) + 1;
+        const updateData = { votes: increment(1) };
+        if (newVotes >= 4 && issueSnap.data()?.status === 'reported') updateData.status = 'verified';
+        await updateDoc(issueRef, updateData);
+
+        await updateDoc(doc(db, 'users', currentUser.uid), { points: increment(5), verificationsCount: increment(1) }).catch(()=>{});
+
+        document.getElementById('sheetVotes').textContent = newVotes;
+        btn.innerHTML = '<i class="ti ti-check"></i> Verified!';
+        btn.className = 'flex-1 bg-gray-200 text-gray-600 py-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2';
+
+        await loadIssues();
+      } catch(e) {
+        console.error(e);
+        btn.disabled = false;
+        btn.innerHTML = '<i class="ti ti-thumb-up"></i> Confirm Issue';
+      }
+    };
+
+    // ── AUTH ───────────────────────────────────────────────
+    onAuthStateChanged(auth, user => { currentUser = user; });
+
+    // ── INIT ───────────────────────────────────────────────
+    loadIssues();
+  </script>
+</body>
+</html>

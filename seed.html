@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NagarFix — Seed Data</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+  <style>* { font-family: 'Inter', sans-serif; }</style>
+</head>
+<body class="bg-gray-50 min-h-screen flex items-center justify-center p-4">
+
+  <div class="bg-white rounded-3xl shadow-lg p-8 max-w-md w-full">
+    <div class="text-center mb-6">
+      <div class="w-16 h-16 bg-green-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+        <i class="ti ti-database text-green-600 text-3xl"></i>
+      </div>
+      <h1 class="text-xl font-extrabold text-gray-900">NagarFix Seed Data</h1>
+      <p class="text-sm text-gray-500 mt-1">Populates Firestore with 15 realistic demo issues</p>
+    </div>
+
+    <!-- LOG -->
+    <div id="logBox" class="bg-gray-900 rounded-2xl p-4 h-52 overflow-y-auto mb-4 font-mono text-xs space-y-1">
+      <p class="text-gray-500">Ready to seed. Click the button below.</p>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="mb-4">
+      <div class="flex justify-between text-xs text-gray-500 mb-1">
+        <span>Progress</span>
+        <span id="progressLabel">0 / 15</span>
+      </div>
+      <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+        <div id="progressBar" class="h-full bg-green-500 rounded-full transition-all duration-300" style="width:0%"></div>
+      </div>
+    </div>
+
+    <button onclick="startSeed()" id="seedBtn"
+      class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3.5 rounded-2xl transition-colors flex items-center justify-center gap-2">
+      <i class="ti ti-player-play"></i> Start Seeding
+    </button>
+
+    <button onclick="clearData()" id="clearBtn"
+      class="w-full mt-2 border border-red-200 text-red-500 hover:bg-red-50 font-semibold py-2.5 rounded-2xl transition-colors text-sm flex items-center justify-center gap-2">
+      <i class="ti ti-trash"></i> Clear All Issues (careful!)
+    </button>
+
+    <p class="text-xs text-gray-400 text-center mt-3">Run this once before demo. Delete this file before deploying.</p>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCCwxMjiGmfSbcTbbOSK4cYfhxsMAd4PBI",
+      authDomain: "nagarfix-38aba.firebaseapp.com",
+      projectId: "nagarfix-38aba",
+      storageBucket: "nagarfix-38aba.firebasestorage.app",
+      messagingSenderId: "361272465639",
+      appId: "1:361272465639:web:21243dde4a27584e1b6a42"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // ── JAIPUR LOCATIONS ────────────────────────────────────
+    // Using Jaipur coords since that's your city
+    const ISSUES = [
+      {
+        title: "Large pothole near MI Road junction",
+        description: "Deep pothole causing accidents, bikes have fallen. At least 3 incidents reported this week.",
+        category: "pothole",
+        severity: "high",
+        urgencyNote: "Road crack likely to worsen in 8 days — risk of vehicle damage increases.",
+        department: "PWD",
+        status: "in_progress",
+        location: { lat: 26.9124, lng: 75.7873, address: "MI Road, Jaipur, Rajasthan" },
+        votes: 6,
+        escalated: false,
+        daysAgo: 5
+      },
+      {
+        title: "Garbage pile at Sindhi Camp",
+        description: "Garbage not collected for 5 days. Foul smell spreading to nearby shops.",
+        category: "garbage",
+        severity: "high",
+        urgencyNote: "Overflow garbage will attract pests within 2 days — health risk for residents.",
+        department: "Sanitation",
+        status: "reported",
+        location: { lat: 26.9195, lng: 75.7828, address: "Sindhi Camp, Jaipur, Rajasthan" },
+        votes: 4,
+        escalated: true,
+        daysAgo: 4
+      },
+      {
+        title: "Water leakage on Tonk Road",
+        description: "Underground pipe broken, water wasting continuously for 2 days.",
+        category: "leakage",
+        severity: "medium",
+        urgencyNote: "Water leakage may cause road softening and pothole formation within 15 days.",
+        department: "Water Department",
+        status: "verified",
+        location: { lat: 26.8897, lng: 75.8069, address: "Tonk Road, Jaipur, Rajasthan" },
+        votes: 5,
+        escalated: false,
+        daysAgo: 2
+      },
+      {
+        title: "Streetlight not working — C-Scheme",
+        description: "5 consecutive streetlights off for a week. Area very dark at night, safety concern.",
+        category: "streetlight",
+        severity: "medium",
+        urgencyNote: "Streetlight failures increase road accident risk by 40% at night.",
+        department: "Electricity Board",
+        status: "resolved",
+        location: { lat: 26.9043, lng: 75.8085, address: "C-Scheme, Jaipur, Rajasthan" },
+        votes: 8,
+        escalated: false,
+        daysAgo: 10,
+        resolvedDaysAgo: 3
+      },
+      {
+        title: "Sewage overflow — Vaishali Nagar",
+        description: "Sewage manhole overflowing, dirty water on road. Children cannot walk safely.",
+        category: "sewage",
+        severity: "high",
+        urgencyNote: "Sewage overflow creates serious health hazard — risk of disease spread within 5 days.",
+        department: "Municipal Corporation",
+        status: "reported",
+        location: { lat: 26.9254, lng: 75.7476, address: "Vaishali Nagar, Jaipur, Rajasthan" },
+        votes: 3,
+        escalated: false,
+        daysAgo: 1
+      },
+      {
+        title: "Pothole on Ajmer Road — near Gopalpura",
+        description: "Multiple potholes stretching 50m. Very dangerous during rain.",
+        category: "pothole",
+        severity: "medium",
+        urgencyNote: "Rain expected to worsen road condition — patch urgently needed.",
+        department: "PWD",
+        status: "verified",
+        location: { lat: 26.9041, lng: 75.7578, address: "Ajmer Road, Gopalpura, Jaipur" },
+        votes: 4,
+        escalated: false,
+        daysAgo: 3
+      },
+      {
+        title: "Broken streetlight — Mansarovar",
+        description: "Main intersection light broken. Traffic confusion at night.",
+        category: "streetlight",
+        severity: "high",
+        urgencyNote: "Intersection without light is accident-prone — requires urgent repair.",
+        department: "Electricity Board",
+        status: "in_progress",
+        location: { lat: 26.8639, lng: 75.7608, address: "Mansarovar, Jaipur, Rajasthan" },
+        votes: 7,
+        escalated: false,
+        daysAgo: 6
+      },
+      {
+        title: "Garbage dump at Malviya Nagar",
+        description: "Residents dumping garbage on open plot. No bin provided in the area.",
+        category: "garbage",
+        severity: "low",
+        urgencyNote: "Open dumping will expand — community-level intervention needed soon.",
+        department: "Sanitation",
+        status: "resolved",
+        location: { lat: 26.8541, lng: 75.8063, address: "Malviya Nagar, Jaipur, Rajasthan" },
+        votes: 2,
+        escalated: false,
+        daysAgo: 14,
+        resolvedDaysAgo: 2
+      },
+      {
+        title: "Water supply not coming — Jagatpura",
+        description: "No water supply for 3 consecutive days. Residents suffering.",
+        category: "leakage",
+        severity: "high",
+        urgencyNote: "Water disruption in residential area — emergency response required.",
+        department: "Water Department",
+        status: "reported",
+        location: { lat: 26.8318, lng: 75.8631, address: "Jagatpura, Jaipur, Rajasthan" },
+        votes: 9,
+        escalated: true,
+        daysAgo: 3
+      },
+      {
+        title: "Road damage — Amber Road",
+        description: "Heavy rains caused significant road damage. Portion caved in near school.",
+        category: "pothole",
+        severity: "high",
+        urgencyNote: "Caved road near school poses serious risk to children — emergency repair needed.",
+        department: "PWD",
+        status: "in_progress",
+        location: { lat: 26.9683, lng: 75.8518, address: "Amber Road, Jaipur, Rajasthan" },
+        votes: 11,
+        escalated: false,
+        daysAgo: 7
+      },
+      {
+        title: "Drain clogged — Raja Park",
+        description: "Storm drain completely blocked. Rainwater accumulating on road.",
+        category: "sewage",
+        severity: "medium",
+        urgencyNote: "Blocked drain will cause flooding in next rain — estimated within 4 days.",
+        department: "Municipal Corporation",
+        status: "verified",
+        location: { lat: 26.9012, lng: 75.8195, address: "Raja Park, Jaipur, Rajasthan" },
+        votes: 5,
+        escalated: false,
+        daysAgo: 2
+      },
+      {
+        title: "Street garbage — Bapu Nagar",
+        description: "Garbage truck not visiting this lane for 1 week.",
+        category: "garbage",
+        severity: "low",
+        urgencyNote: "Uncollected garbage attracting stray animals — sanitation visit overdue.",
+        department: "Sanitation",
+        status: "reported",
+        location: { lat: 26.8978, lng: 75.8283, address: "Bapu Nagar, Jaipur, Rajasthan" },
+        votes: 1,
+        escalated: false,
+        daysAgo: 1
+      },
+      {
+        title: "Public tap leaking — Shyam Nagar",
+        description: "Community tap running continuously wasting hundreds of litres daily.",
+        category: "leakage",
+        severity: "low",
+        urgencyNote: "Continuous water wastage — simple valve repair needed urgently.",
+        department: "Water Department",
+        status: "resolved",
+        location: { lat: 26.9301, lng: 75.7645, address: "Shyam Nagar, Jaipur, Rajasthan" },
+        votes: 3,
+        escalated: false,
+        daysAgo: 8,
+        resolvedDaysAgo: 1
+      },
+      {
+        title: "Pothole cluster — Durgapura",
+        description: "Series of potholes on the main arterial road, very bad after monsoon.",
+        category: "pothole",
+        severity: "medium",
+        urgencyNote: "Monsoon damage worsening — road surface degrading rapidly.",
+        department: "PWD",
+        status: "reported",
+        location: { lat: 26.8639, lng: 75.7914, address: "Durgapura, Jaipur, Rajasthan" },
+        votes: 2,
+        escalated: false,
+        daysAgo: 2
+      },
+      {
+        title: "Manhole cover missing — Pratap Nagar",
+        description: "Open manhole with no cover — extremely dangerous especially at night.",
+        category: "sewage",
+        severity: "high",
+        urgencyNote: "Open manhole is life-threatening — immediate barricading and repair required.",
+        department: "Municipal Corporation",
+        status: "verified",
+        location: { lat: 26.8439, lng: 75.8014, address: "Pratap Nagar, Jaipur, Rajasthan" },
+        votes: 6,
+        escalated: false,
+        daysAgo: 1
+      },
+    ];
+
+    // ── DEMO USERS ─────────────────────────────────────────
+    const DEMO_USERS = [
+      { name: "Arjun Sharma", email: "arjun@demo.com", points: 340, reportsCount: 8, verificationsCount: 24, badges: ['first_report','watchdog','street_hero'] },
+      { name: "Priya Patel", email: "priya@demo.com", points: 210, reportsCount: 5, verificationsCount: 12, badges: ['first_report','watchdog'] },
+      { name: "Rahul Gupta", email: "rahul@demo.com", points: 95, reportsCount: 3, verificationsCount: 5, badges: ['first_report'] },
+      { name: "Neha Singh", email: "neha@demo.com", points: 480, reportsCount: 12, verificationsCount: 18, badges: ['first_report','watchdog','street_hero'] },
+      { name: "Vikram Joshi", email: "vikram@demo.com", points: 60, reportsCount: 2, verificationsCount: 2, badges: ['first_report'] },
+    ];
+
+    function log(msg, type = 'info') {
+      const box = document.getElementById('logBox');
+      const colors = { info: 'text-green-400', error: 'text-red-400', warn: 'text-yellow-400', done: 'text-blue-400' };
+      const el = document.createElement('p');
+      el.className = colors[type] || 'text-gray-400';
+      el.textContent = `${new Date().toLocaleTimeString()} → ${msg}`;
+      box.appendChild(el);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function setProgress(done, total) {
+      const pct = Math.round((done / total) * 100);
+      document.getElementById('progressBar').style.width = `${pct}%`;
+      document.getElementById('progressLabel').textContent = `${done} / ${total}`;
+    }
+
+    function daysAgoTimestamp(days) {
+      const d = new Date();
+      d.setDate(d.getDate() - days);
+      return Timestamp.fromDate(d);
+    }
+
+    window.startSeed = async () => {
+      const btn = document.getElementById('seedBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="ti ti-loader animate-spin"></i> Seeding...';
+
+      const total = ISSUES.length + DEMO_USERS.length;
+      let done = 0;
+
+      log('Starting seed process...', 'info');
+
+      // Seed issues
+      for (const issue of ISSUES) {
+        try {
+          const reportedAt = daysAgoTimestamp(issue.daysAgo);
+          const resolvedAt = issue.resolvedDaysAgo ? daysAgoTimestamp(issue.resolvedDaysAgo) : null;
+
+          await addDoc(collection(db, 'issues'), {
+            title: issue.title,
+            description: issue.description,
+            category: issue.category,
+            severity: issue.severity,
+            urgencyNote: issue.urgencyNote,
+            department: issue.department,
+            status: issue.status,
+            location: issue.location,
+            photoURL: '',
+            reportedBy: 'demo_user',
+            reporterName: DEMO_USERS[Math.floor(Math.random() * DEMO_USERS.length)].name,
+            reporterPhoto: '',
+            votes: issue.votes,
+            escalated: issue.escalated,
+            lastChecked: serverTimestamp(),
+            reportedAt,
+            resolvedAt: resolvedAt || null
+          });
+
+          done++;
+          setProgress(done, total);
+          log(`✅ Added: ${issue.title.substring(0, 45)}...`, 'info');
+          await sleep(300);
+        } catch(e) {
+          log(`❌ Failed: ${issue.title} — ${e.message}`, 'error');
+        }
+      }
+
+      // Seed demo users
+      log('Seeding demo users...', 'warn');
+      for (const user of DEMO_USERS) {
+        try {
+          await addDoc(collection(db, 'users'), {
+            ...user,
+            photoURL: '',
+            locality: 'Jaipur',
+            createdAt: serverTimestamp()
+          });
+          done++;
+          setProgress(done, total);
+          log(`👤 Added user: ${user.name}`, 'done');
+          await sleep(200);
+        } catch(e) {
+          log(`❌ Failed user: ${user.name} — ${e.message}`, 'error');
+        }
+      }
+
+      log('🎉 Seeding complete! Open your app to see the data.', 'done');
+      btn.innerHTML = '<i class="ti ti-check"></i> Seeding Complete!';
+      btn.className = 'w-full bg-gray-200 text-gray-600 font-bold py-3.5 rounded-2xl flex items-center justify-center gap-2';
+    };
+
+    window.clearData = async () => {
+      if (!confirm('Delete ALL issues and demo users from Firestore? This cannot be undone.')) return;
+
+      const clearBtn = document.getElementById('clearBtn');
+      clearBtn.disabled = true;
+      clearBtn.innerHTML = '<i class="ti ti-loader animate-spin"></i> Clearing...';
+      log('Clearing issues...', 'warn');
+
+      try {
+        const issuesSnap = await getDocs(collection(db, 'issues'));
+        for (const d of issuesSnap.docs) {
+          await deleteDoc(doc(db, 'issues', d.id));
+          log(`🗑️ Deleted issue: ${d.id}`, 'warn');
+          await sleep(100);
+        }
+        log('All issues deleted.', 'done');
+        clearBtn.innerHTML = '<i class="ti ti-check"></i> Cleared!';
+      } catch(e) {
+        log(`Error: ${e.message}`, 'error');
+        clearBtn.disabled = false;
+        clearBtn.innerHTML = '<i class="ti ti-trash"></i> Clear All Issues (careful!)';
+      }
+    };
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+  </script>
+</body>
+</html>

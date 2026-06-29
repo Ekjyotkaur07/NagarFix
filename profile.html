@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Profile — NagarFix</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    .card-shadow { box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+    .hero-gradient { background: linear-gradient(135deg, #166534 0%, #15803d 60%, #16a34a 100%); }
+    .badge-card { border: 2px solid; transition: transform 0.2s; }
+    .badge-card:hover { transform: translateY(-2px); }
+    .badge-locked { filter: grayscale(1); opacity: 0.4; }
+    .rank-chip { background: linear-gradient(135deg, #fbbf24, #f59e0b); }
+    .badge-resolved { background:#dcfce7; color:#166534; }
+    .badge-progress { background:#fef9c3; color:#854d0e; }
+    .badge-reported { background:#fee2e2; color:#991b1b; }
+    .badge-verified { background:#dbeafe; color:#1e40af; }
+    .tab-btn { transition: all 0.2s; border-bottom: 2px solid transparent; }
+    .tab-btn.active { border-bottom-color: #16a34a; color: #166534; font-weight: 600; }
+    .skeleton { background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .progress-bar { transition: width 1s ease; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+    .fade-up { animation: fadeUp 0.5s ease forwards; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen pb-28">
+
+  <!-- LOGIN GATE -->
+  <div id="loginGate" class="hidden min-h-screen flex flex-col items-center justify-center px-6 text-center">
+    <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mb-5">
+      <i class="ti ti-user-circle text-green-600 text-4xl"></i>
+    </div>
+    <h2 class="text-xl font-bold text-gray-900 mb-2">Sign in to view profile</h2>
+    <p class="text-sm text-gray-500 mb-6">Track your points, badges, and reported issues</p>
+    <button onclick="signInWithGoogle()"
+      class="bg-green-600 text-white px-6 py-3 rounded-2xl font-semibold flex items-center gap-2 mx-auto shadow-lg shadow-green-200">
+      <i class="ti ti-brand-google"></i> Sign in with Google
+    </button>
+  </div>
+
+  <!-- PROFILE CONTENT -->
+  <div id="profileContent" class="hidden">
+
+    <!-- HERO HEADER -->
+    <div class="hero-gradient px-4 pt-10 pb-20 text-center relative">
+      <button onclick="logoutUser()" class="absolute top-4 right-4 bg-white/20 text-white text-xs font-medium px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+        <i class="ti ti-logout text-sm"></i> Logout
+      </button>
+      <div class="relative inline-block mb-3">
+        <img id="profilePhoto" src="" alt="profile"
+          class="w-20 h-20 rounded-full border-4 border-white shadow-lg mx-auto"/>
+        <div id="rankBadge" class="rank-chip absolute -bottom-1 -right-1 w-7 h-7 rounded-full flex items-center justify-center text-sm shadow">
+          🌱
+        </div>
+      </div>
+      <h1 id="profileName" class="text-xl font-extrabold text-white mb-0.5"></h1>
+      <p id="profileEmail" class="text-green-200 text-xs mb-4"></p>
+
+      <!-- POINTS + LEVEL -->
+      <div class="inline-flex items-center gap-3 bg-white/20 backdrop-blur rounded-2xl px-5 py-3">
+        <div class="text-center">
+          <div id="profilePoints" class="text-2xl font-extrabold text-white">0</div>
+          <div class="text-green-200 text-xs">Points</div>
+        </div>
+        <div class="w-px h-8 bg-white/30"></div>
+        <div class="text-center">
+          <div id="profileReports" class="text-2xl font-extrabold text-white">0</div>
+          <div class="text-green-200 text-xs">Reports</div>
+        </div>
+        <div class="w-px h-8 bg-white/30"></div>
+        <div class="text-center">
+          <div id="profileVerified" class="text-2xl font-extrabold text-white">0</div>
+          <div class="text-green-200 text-xs">Verified</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL PROGRESS -->
+    <div class="max-w-xl mx-auto px-4 -mt-8">
+      <div class="bg-white rounded-2xl p-4 card-shadow fade-up">
+        <div class="flex items-center justify-between mb-2">
+          <div>
+            <span id="levelLabel" class="text-sm font-bold text-gray-800"></span>
+            <span class="text-xs text-gray-400 ml-2">→ <span id="nextLevelLabel"></span></span>
+          </div>
+          <span id="levelPts" class="text-xs text-gray-400"></span>
+        </div>
+        <div class="h-2.5 bg-gray-100 rounded-full overflow-hidden">
+          <div id="levelBar" class="h-full bg-green-500 rounded-full progress-bar" style="width:0%"></div>
+        </div>
+        <p id="levelMotivation" class="text-xs text-gray-500 mt-2"></p>
+      </div>
+    </div>
+
+    <!-- LEADERBOARD RANK -->
+    <div class="max-w-xl mx-auto px-4 mt-4">
+      <div class="bg-white rounded-2xl p-4 card-shadow flex items-center gap-3">
+        <div class="w-10 h-10 bg-yellow-100 rounded-xl flex items-center justify-center flex-shrink-0">
+          <i class="ti ti-trophy text-yellow-500 text-lg"></i>
+        </div>
+        <div class="flex-1">
+          <div class="text-sm font-semibold text-gray-800">Community Rank</div>
+          <div id="communityRank" class="text-xs text-gray-400 mt-0.5">Calculating...</div>
+        </div>
+        <div id="rankPosition" class="text-2xl font-extrabold text-yellow-500">#—</div>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="max-w-xl mx-auto px-4 mt-4">
+      <div class="bg-white rounded-2xl card-shadow overflow-hidden">
+        <div class="flex border-b border-gray-100">
+          <button onclick="switchTab('badges')" class="tab-btn active flex-1 py-3 text-sm text-gray-600" data-tab="badges">
+            🏅 Badges
+          </button>
+          <button onclick="switchTab('issues')" class="tab-btn flex-1 py-3 text-sm text-gray-600" data-tab="issues">
+            📋 My Issues
+          </button>
+          <button onclick="switchTab('leaderboard')" class="tab-btn flex-1 py-3 text-sm text-gray-600" data-tab="leaderboard">
+            🏆 Leaderboard
+          </button>
+        </div>
+
+        <!-- BADGES TAB -->
+        <div id="tab-badges" class="p-4">
+          <div class="grid grid-cols-3 gap-3" id="badgesGrid">
+            <!-- Filled by JS -->
+          </div>
+        </div>
+
+        <!-- ISSUES TAB -->
+        <div id="tab-issues" class="hidden p-4">
+          <div class="flex gap-2 mb-3 overflow-x-auto" style="scrollbar-width:none">
+            <button onclick="filterIssues('all')" class="filter-issue-btn text-xs font-semibold px-3 py-1.5 rounded-full border border-green-500 bg-green-50 text-green-700 whitespace-nowrap" data-f="all">All</button>
+            <button onclick="filterIssues('reported')" class="filter-issue-btn text-xs font-semibold px-3 py-1.5 rounded-full border border-gray-200 text-gray-500 whitespace-nowrap" data-f="reported">Reported</button>
+            <button onclick="filterIssues('in_progress')" class="filter-issue-btn text-xs font-semibold px-3 py-1.5 rounded-full border border-gray-200 text-gray-500 whitespace-nowrap" data-f="in_progress">In Progress</button>
+            <button onclick="filterIssues('resolved')" class="filter-issue-btn text-xs font-semibold px-3 py-1.5 rounded-full border border-gray-200 text-gray-500 whitespace-nowrap" data-f="resolved">Resolved</button>
+          </div>
+          <div id="issuesList" class="space-y-3"></div>
+        </div>
+
+        <!-- LEADERBOARD TAB -->
+        <div id="tab-leaderboard" class="hidden p-4">
+          <div id="leaderboardList" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUICK ACTIONS -->
+    <div class="max-w-xl mx-auto px-4 mt-4">
+      <div class="grid grid-cols-2 gap-3">
+        <a href="report.html" class="bg-green-600 text-white rounded-2xl p-4 flex items-center gap-3 shadow-lg shadow-green-200">
+          <i class="ti ti-plus-circle text-2xl"></i>
+          <div>
+            <div class="font-semibold text-sm">Report Issue</div>
+            <div class="text-green-200 text-xs">Earn +10 pts</div>
+          </div>
+        </a>
+        <a href="map.html" class="bg-white rounded-2xl p-4 flex items-center gap-3 card-shadow border border-gray-100">
+          <i class="ti ti-map-pin text-green-600 text-2xl"></i>
+          <div>
+            <div class="font-semibold text-sm text-gray-800">Verify Issues</div>
+            <div class="text-gray-400 text-xs">Earn +5 pts each</div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 flex justify-around items-center py-3 px-4 z-30 md:hidden">
+    <a href="index.html" class="flex flex-col items-center gap-0.5 text-gray-400"><i class="ti ti-home text-xl"></i><span class="text-xs">Home</span></a>
+    <a href="map.html" class="flex flex-col items-center gap-0.5 text-gray-400"><i class="ti ti-map text-xl"></i><span class="text-xs">Map</span></a>
+    <a href="report.html" class="flex flex-col items-center gap-0.5 -mt-5">
+      <div class="w-12 h-12 bg-green-600 rounded-full flex items-center justify-center shadow-lg shadow-green-300">
+        <i class="ti ti-plus text-white text-xl"></i>
+      </div>
+    </a>
+    <a href="dashboard.html" class="flex flex-col items-center gap-0.5 text-gray-400"><i class="ti ti-chart-bar text-xl"></i><span class="text-xs">Stats</span></a>
+    <a href="profile.html" class="flex flex-col items-center gap-0.5 text-green-600"><i class="ti ti-user text-xl"></i><span class="text-xs font-medium">Profile</span></a>
+  </nav>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
+    import { getFirestore, collection, getDocs, doc, getDoc, setDoc, updateDoc, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCCwxMjiGmfSbcTbbOSK4cYfhxsMAd4PBI",
+      authDomain: "nagarfix-38aba.firebaseapp.com",
+      projectId: "nagarfix-38aba",
+      storageBucket: "nagarfix-38aba.firebasestorage.app",
+      messagingSenderId: "361272465639",
+      appId: "1:361272465639:web:21243dde4a27584e1b6a42"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    const db = getFirestore(app);
+
+    // ── BADGE DEFINITIONS ──────────────────────────────────
+    const BADGES = [
+      { id:'first_report', icon:'📍', label:'First Reporter', desc:'Report your first issue', color:'#dcfce7', border:'#86efac', check: (u,issues) => issues.length >= 1 },
+      { id:'watchdog', icon:'👁️', label:'Watchdog', desc:'Verify 5 issues', color:'#dbeafe', border:'#93c5fd', check: (u) => (u.verificationsCount||0) >= 5 },
+      { id:'street_hero', icon:'🦸', label:'Street Hero', desc:'Report 10 issues', color:'#fef9c3', border:'#fcd34d', check: (u,issues) => issues.length >= 10 },
+      { id:'local_hero', icon:'🏅', label:'Local Hero', desc:'Verify 20 issues', color:'#ede9fe', border:'#c4b5fd', check: (u) => (u.verificationsCount||0) >= 20 },
+      { id:'community_champion', icon:'🏆', label:'Champion', desc:'Earn 500 points', color:'#fef9c3', border:'#f59e0b', check: (u) => (u.points||0) >= 500 },
+      { id:'resolver', icon:'✅', label:'Resolver', desc:'Have 3 issues resolved', color:'#dcfce7', border:'#22c55e', check: (u,issues) => issues.filter(i=>i.status==='resolved').length >= 3 },
+    ];
+
+    // ── LEVEL SYSTEM ───────────────────────────────────────
+    const LEVELS = [
+      { label:'Newcomer 🌱', min:0, max:50, emoji:'🌱' },
+      { label:'Reporter 📋', min:50, max:150, emoji:'📋' },
+      { label:'Watchdog 👁️', min:150, max:300, emoji:'👁️' },
+      { label:'Street Hero 🦸', min:300, max:600, emoji:'🦸' },
+      { label:'Local Champion 🏅', min:600, max:1000, emoji:'🏅' },
+      { label:'City Guardian 🏆', min:1000, max:Infinity, emoji:'🏆' },
+    ];
+
+    function getLevel(points) {
+      return LEVELS.find(l => points >= l.min && points < l.max) || LEVELS[LEVELS.length-1];
+    }
+
+    // ── STATE ──────────────────────────────────────────────
+    let currentUser = null;
+    let myIssues = [];
+    let allUsers = [];
+    let currentIssueFilter = 'all';
+
+    // ── AUTH ───────────────────────────────────────────────
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUser = user;
+        document.getElementById('loginGate').classList.add('hidden');
+        document.getElementById('profileContent').classList.remove('hidden');
+        await loadProfile(user);
+      } else {
+        document.getElementById('loginGate').classList.remove('hidden');
+        document.getElementById('profileContent').classList.add('hidden');
+      }
+    });
+
+    window.signInWithGoogle = async () => {
+      try { await signInWithPopup(auth, provider); } catch(e) { console.error(e); }
+    };
+
+    window.logoutUser = async () => {
+      await signOut(auth);
+    };
+
+    // ── LOAD PROFILE ───────────────────────────────────────
+    async function loadProfile(user) {
+      // Get/create user doc
+      const userRef = doc(db, 'users', user.uid);
+      let userSnap = await getDoc(userRef);
+
+      if (!userSnap.exists()) {
+        await setDoc(userRef, {
+          name: user.displayName, email: user.email, photoURL: user.photoURL,
+          points: 0, badges: [], reportsCount: 0, verificationsCount: 0,
+          locality: '', createdAt: serverTimestamp()
+        });
+        userSnap = await getDoc(userRef);
+      }
+
+      const userData = userSnap.data();
+
+      // Set profile header
+      document.getElementById('profilePhoto').src = user.photoURL || '';
+      document.getElementById('profileName').textContent = user.displayName || 'Anonymous';
+      document.getElementById('profileEmail').textContent = user.email || '';
+      document.getElementById('profilePoints').textContent = userData.points || 0;
+      document.getElementById('profileReports').textContent = userData.reportsCount || 0;
+      document.getElementById('profileVerified').textContent = userData.verificationsCount || 0;
+
+      // Level
+      const points = userData.points || 0;
+      const level = getLevel(points);
+      const nextLevel = LEVELS[LEVELS.indexOf(level)+1];
+      document.getElementById('levelLabel').textContent = level.label;
+      document.getElementById('nextLevelLabel').textContent = nextLevel ? nextLevel.label : 'Max Level!';
+      document.getElementById('rankBadge').textContent = level.emoji;
+
+      if (nextLevel) {
+        const pct = Math.min(100, Math.round(((points - level.min) / (nextLevel.min - level.min)) * 100));
+        document.getElementById('levelPts').textContent = `${points - level.min} / ${nextLevel.min - level.min} pts`;
+        document.getElementById('levelMotivation').textContent = `${nextLevel.min - points} more points to reach ${nextLevel.label}`;
+        setTimeout(() => { document.getElementById('levelBar').style.width = `${pct}%`; }, 300);
+      } else {
+        document.getElementById('levelPts').textContent = `${points} pts total`;
+        document.getElementById('levelMotivation').textContent = 'You have reached the highest rank! 🎉';
+        setTimeout(() => { document.getElementById('levelBar').style.width = '100%'; }, 300);
+      }
+
+      // Load issues + users in parallel
+      const [issuesSnap, usersSnap] = await Promise.all([
+        getDocs(query(collection(db, 'issues'), where('reportedBy', '==', user.uid), orderBy('reportedAt', 'desc'))),
+        getDocs(collection(db, 'users'))
+      ]);
+
+      myIssues = issuesSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      allUsers = usersSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.points||0)-(a.points||0));
+
+      // Community rank
+      const myRank = allUsers.findIndex(u => u.id === user.uid) + 1;
+      document.getElementById('rankPosition').textContent = `#${myRank || '—'}`;
+      document.getElementById('communityRank').textContent = myRank
+        ? `You are ranked #${myRank} out of ${allUsers.length} citizens`
+        : 'Report issues to get ranked';
+
+      // Check & update badges
+      const earnedBadges = BADGES.filter(b => b.check(userData, myIssues)).map(b => b.id);
+      if (earnedBadges.length > (userData.badges||[]).length) {
+        await updateDoc(userRef, { badges: earnedBadges });
+      }
+      const activeBadges = earnedBadges;
+
+      // Render
+      renderBadges(activeBadges);
+      renderIssues(myIssues);
+      renderLeaderboard(allUsers, user.uid);
+    }
+
+    // ── BADGES ─────────────────────────────────────────────
+    function renderBadges(earned) {
+      document.getElementById('badgesGrid').innerHTML = BADGES.map(b => {
+        const unlocked = earned.includes(b.id);
+        return `
+          <div class="badge-card ${unlocked ? '' : 'badge-locked'} rounded-2xl p-3 text-center flex flex-col items-center gap-1.5"
+            style="border-color:${b.border};background:${b.color}">
+            <div class="text-3xl">${b.icon}</div>
+            <div class="text-xs font-bold text-gray-800 leading-tight">${b.label}</div>
+            <div class="text-xs text-gray-500 leading-tight">${b.desc}</div>
+            ${unlocked ? '<span class="text-xs bg-green-500 text-white px-2 py-0.5 rounded-full font-medium mt-0.5">Earned!</span>' : ''}
+          </div>`;
+      }).join('');
+    }
+
+    // ── ISSUES ─────────────────────────────────────────────
+    function renderIssues(issues) {
+      const filtered = currentIssueFilter === 'all' ? issues : issues.filter(i => i.status === currentIssueFilter);
+      const bConfig = { reported:['badge-reported','Reported'], verified:['badge-verified','Verified'], in_progress:['badge-progress','In Progress'], resolved:['badge-resolved','Resolved'] };
+      const icons = { pothole:'ti-road', garbage:'ti-trash', leakage:'ti-droplet', streetlight:'ti-bulb', sewage:'ti-ripple', other:'ti-alert-circle' };
+
+      if (!filtered.length) {
+        document.getElementById('issuesList').innerHTML = `
+          <div class="text-center py-8 text-gray-400">
+            <i class="ti ti-clipboard-off text-4xl block mb-2 text-gray-300"></i>
+            <p class="text-sm font-medium">No issues found</p>
+            <a href="report.html" class="text-xs text-green-600 font-medium mt-1 block">Report your first issue →</a>
+          </div>`;
+        return;
+      }
+
+      document.getElementById('issuesList').innerHTML = filtered.map(issue => {
+        const [bc, bl] = bConfig[issue.status] || ['badge-reported','Reported'];
+        const date = issue.reportedAt?.toDate ? issue.reportedAt.toDate().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : 'Recently';
+        const icon = icons[issue.category] || 'ti-alert-circle';
+        return `
+          <a href="issue.html?id=${issue.id}" class="flex items-start gap-3 p-3 bg-gray-50 rounded-2xl hover:bg-gray-100 transition-colors">
+            <div class="w-12 h-12 bg-white rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden border border-gray-100">
+              ${issue.photoURL
+                ? `<img src="${issue.photoURL}" class="w-full h-full object-cover rounded-xl" alt="issue"/>`
+                : `<i class="ti ${icon} text-green-500 text-lg"></i>`}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <p class="text-sm font-semibold text-gray-800 truncate">${issue.title || 'Untitled'}</p>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0 ${bc}">${bl}</span>
+              </div>
+              <p class="text-xs text-gray-400 mt-0.5 truncate">📍 ${issue.location?.address || 'Location unknown'}</p>
+              <p class="text-xs text-gray-400 mt-0.5">${date} · ${issue.votes||0} verified · ${issue.severity||'medium'} severity</p>
+            </div>
+          </a>`;
+      }).join('');
+    }
+
+    window.filterIssues = (f) => {
+      currentIssueFilter = f;
+      document.querySelectorAll('.filter-issue-btn').forEach(b => {
+        const active = b.dataset.f === f;
+        b.className = `filter-issue-btn text-xs font-semibold px-3 py-1.5 rounded-full border whitespace-nowrap ${active ? 'border-green-500 bg-green-50 text-green-700' : 'border-gray-200 text-gray-500'}`;
+      });
+      renderIssues(myIssues);
+    };
+
+    // ── LEADERBOARD ────────────────────────────────────────
+    function renderLeaderboard(users, myId) {
+      const medals = ['🥇','🥈','🥉'];
+      document.getElementById('leaderboardList').innerHTML = users.slice(0,10).map((u, i) => {
+        const isMe = u.id === myId;
+        return `
+          <div class="flex items-center gap-3 p-2.5 rounded-2xl ${isMe ? 'bg-green-50 border border-green-200' : 'bg-gray-50'}">
+            <span class="text-lg w-6 text-center flex-shrink-0">${medals[i] || `${i+1}`}</span>
+            <img src="${u.photoURL||''}" onerror="this.src=''" alt="${u.name}"
+              class="w-8 h-8 rounded-full bg-gray-200 flex-shrink-0 border ${isMe?'border-green-400':'border-gray-200'}"/>
+            <div class="flex-1 min-w-0">
+              <div class="text-sm font-semibold text-gray-800 truncate flex items-center gap-1">
+                ${u.name || 'Anonymous'}
+                ${isMe ? '<span class="text-xs bg-green-500 text-white px-1.5 py-0.5 rounded-full">You</span>' : ''}
+              </div>
+              <div class="text-xs text-gray-400">${u.reportsCount||0} reports · ${u.verificationsCount||0} verified</div>
+            </div>
+            <div class="text-sm font-bold text-green-600 flex-shrink-0">${u.points||0} pts</div>
+          </div>`;
+      }).join('');
+
+      if (!users.length) {
+        document.getElementById('leaderboardList').innerHTML = '<p class="text-xs text-gray-400 text-center py-6">No citizens yet. Be the first!</p>';
+      }
+    }
+
+    // ── TABS ───────────────────────────────────────────────
+    window.switchTab = (tab) => {
+      ['badges','issues','leaderboard'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        document.querySelector(`[data-tab="${t}"]`).classList.toggle('active', t === tab);
+      });
+    };
+  </script>
+</body>
+</html>

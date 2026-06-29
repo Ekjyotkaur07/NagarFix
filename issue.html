@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Issue Detail — NagarFix</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    .card-shadow { box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+    .badge-resolved { background:#dcfce7; color:#166534; }
+    .badge-progress { background:#fef9c3; color:#854d0e; }
+    .badge-reported { background:#fee2e2; color:#991b1b; }
+    .badge-verified { background:#dbeafe; color:#1e40af; }
+    .timeline-dot-active { background:#16a34a; border-color:#16a34a; }
+    .timeline-dot-done { background:#16a34a; border-color:#16a34a; }
+    .timeline-dot-pending { background:#fff; border-color:#d1d5db; }
+    .timeline-line-done { background:#16a34a; }
+    .timeline-line-pending { background:#e5e7eb; }
+    .spinner { border:3px solid #f3f3f3; border-top:3px solid #16a34a; border-radius:50%; width:18px; height:18px; animation:spin 0.8s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .escalated-banner { background:linear-gradient(135deg,#fef3c7,#fde68a); border:1px solid #f59e0b; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+    .fade-up { animation: fadeUp 0.4s ease forwards; }
+    .photo-hero { height: 260px; object-fit: cover; width: 100%; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen pb-28">
+
+  <!-- TOP BAR -->
+  <div class="bg-white border-b border-gray-100 px-4 py-4 flex items-center gap-3 sticky top-0 z-30">
+    <button onclick="history.back()" class="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-gray-100 transition-colors">
+      <i class="ti ti-arrow-left text-gray-600 text-lg"></i>
+    </button>
+    <h1 class="font-bold text-base text-gray-900">Issue Detail</h1>
+    <div class="ml-auto flex items-center gap-2">
+      <button onclick="shareIssue()" class="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-gray-100 transition-colors">
+        <i class="ti ti-share text-gray-500"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div id="loadingState" class="flex flex-col items-center justify-center py-24 text-gray-400">
+    <div class="spinner mb-4" style="width:32px;height:32px;border-width:4px;border-top-color:#16a34a"></div>
+    <p class="text-sm">Loading issue...</p>
+  </div>
+
+  <!-- NOT FOUND -->
+  <div id="notFound" class="hidden flex flex-col items-center justify-center py-24 text-center px-6">
+    <i class="ti ti-mood-sad text-5xl text-gray-300 mb-3"></i>
+    <p class="font-semibold text-gray-700">Issue not found</p>
+    <p class="text-sm text-gray-400 mt-1 mb-5">This issue may have been removed</p>
+    <a href="map.html" class="bg-green-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold">Back to Map</a>
+  </div>
+
+  <!-- ISSUE CONTENT -->
+  <div id="issueContent" class="hidden max-w-xl mx-auto">
+
+    <!-- PHOTO -->
+    <div id="photoSection" class="relative">
+      <img id="issuePhoto" src="" alt="Issue photo" class="photo-hero hidden"/>
+      <div id="photoPlaceholder" class="photo-hero bg-gray-100 flex items-center justify-center">
+        <i class="ti ti-photo-off text-gray-300 text-5xl"></i>
+      </div>
+      <!-- Status badge overlay -->
+      <div class="absolute top-3 right-3">
+        <span id="statusBadge" class="text-xs font-bold px-3 py-1.5 rounded-full shadow-sm"></span>
+      </div>
+      <!-- Severity overlay -->
+      <div class="absolute top-3 left-3">
+        <span id="severityBadge" class="text-xs font-bold px-3 py-1.5 rounded-full bg-white/90 shadow-sm"></span>
+      </div>
+    </div>
+
+    <div class="px-4 pt-4 space-y-4">
+
+      <!-- TITLE + META -->
+      <div class="fade-up">
+        <h2 id="issueTitle" class="text-xl font-extrabold text-gray-900 leading-tight mb-2"></h2>
+        <div class="flex flex-wrap gap-3 text-xs text-gray-500">
+          <span class="flex items-center gap-1"><i class="ti ti-map-pin text-green-500"></i><span id="issueAddr"></span></span>
+          <span class="flex items-center gap-1"><i class="ti ti-clock text-gray-400"></i><span id="issueDate"></span></span>
+          <span class="flex items-center gap-1"><i class="ti ti-building text-gray-400"></i><span id="issueDept"></span></span>
+        </div>
+      </div>
+
+      <!-- ESCALATION BANNER -->
+      <div id="escalationBanner" class="hidden escalated-banner rounded-2xl p-3 flex items-start gap-2">
+        <i class="ti ti-alert-triangle text-yellow-600 text-lg flex-shrink-0 mt-0.5"></i>
+        <div>
+          <p class="text-sm font-bold text-yellow-800">Auto-Escalated by AI</p>
+          <p class="text-xs text-yellow-700 mt-0.5">This issue was unresolved for 3+ days and has been automatically escalated to the department head.</p>
+        </div>
+      </div>
+
+      <!-- AI ANALYSIS -->
+      <div id="aiSection" class="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-100 rounded-2xl p-4 fade-up">
+        <div class="flex items-center gap-2 mb-3">
+          <div class="w-7 h-7 bg-green-600 rounded-lg flex items-center justify-center">
+            <i class="ti ti-robot text-white text-sm"></i>
+          </div>
+          <span class="text-sm font-semibold text-gray-800">AI Analysis</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <div class="bg-white rounded-xl p-3">
+            <div class="text-xs text-gray-400 mb-1">Category</div>
+            <div id="aiCategory" class="text-sm font-bold text-gray-800 capitalize">—</div>
+          </div>
+          <div class="bg-white rounded-xl p-3">
+            <div class="text-xs text-gray-400 mb-1">Urgency</div>
+            <div id="aiSeverity" class="text-sm font-bold">—</div>
+          </div>
+        </div>
+        <div id="aiUrgency" class="bg-white rounded-xl px-3 py-2 text-xs text-gray-600 italic flex items-start gap-2 hidden">
+          <i class="ti ti-info-circle text-green-500 mt-0.5 flex-shrink-0"></i>
+          <span id="aiUrgencyText"></span>
+        </div>
+      </div>
+
+      <!-- AI RESOLUTION TIP -->
+      <div id="resolutionTip" class="hidden bg-blue-50 border border-blue-100 rounded-2xl p-4 fade-up">
+        <div class="flex items-center gap-2 mb-2">
+          <i class="ti ti-bulb text-blue-500 text-lg"></i>
+          <span class="text-sm font-semibold text-gray-800">While You Wait — AI Tip</span>
+        </div>
+        <p id="resolutionTipText" class="text-xs text-gray-600 leading-relaxed"></p>
+      </div>
+
+      <!-- STATUS TIMELINE -->
+      <div class="bg-white rounded-2xl p-4 card-shadow fade-up">
+        <p class="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <i class="ti ti-git-branch text-green-600"></i> Status Timeline
+        </p>
+        <div class="relative">
+          <!-- Vertical line -->
+          <div class="absolute left-3.5 top-4 bottom-4 w-0.5 bg-gray-200" id="timelineLine"></div>
+
+          <div class="space-y-4" id="timelineSteps">
+            <!-- Steps rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Admin status update (visible to reporter) -->
+        <div id="statusUpdateSection" class="hidden mt-4 pt-4 border-t border-gray-100">
+          <p class="text-xs font-semibold text-gray-500 mb-2">Update Status (Reporter only)</p>
+          <div class="flex gap-2 flex-wrap">
+            <button onclick="updateStatus('in_progress')" class="text-xs bg-yellow-100 text-yellow-800 font-semibold px-3 py-1.5 rounded-xl hover:bg-yellow-200 transition-colors">Mark In Progress</button>
+            <button onclick="updateStatus('resolved')" class="text-xs bg-green-100 text-green-800 font-semibold px-3 py-1.5 rounded-xl hover:bg-green-200 transition-colors">Mark Resolved ✅</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMMUNITY VOTES -->
+      <div class="bg-white rounded-2xl p-4 card-shadow fade-up">
+        <p class="text-sm font-semibold text-gray-800 mb-3 flex items-center gap-2">
+          <i class="ti ti-users text-green-600"></i> Community Verification
+        </p>
+
+        <!-- Vote bar -->
+        <div class="mb-3">
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="text-gray-500">Community confirmations</span>
+            <span id="voteCount" class="font-bold text-gray-800">0 / 4 needed</span>
+          </div>
+          <div class="h-3 bg-gray-100 rounded-full overflow-hidden">
+            <div id="voteBar" class="h-full bg-green-500 rounded-full transition-all duration-700" style="width:0%"></div>
+          </div>
+          <p id="voteMsg" class="text-xs text-gray-400 mt-1.5">4 verifications auto-promotes this issue to priority</p>
+        </div>
+
+        <button onclick="voteIssue()" id="voteBtn"
+          class="w-full bg-green-600 text-white py-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 hover:bg-green-700 transition-colors">
+          <i class="ti ti-thumb-up"></i> Confirm this Issue (+5 pts)
+        </button>
+      </div>
+
+      <!-- DESCRIPTION -->
+      <div id="descSection" class="hidden bg-white rounded-2xl p-4 card-shadow fade-up">
+        <p class="text-sm font-semibold text-gray-800 mb-2 flex items-center gap-2">
+          <i class="ti ti-file-description text-green-600"></i> Description
+        </p>
+        <p id="issueDesc" class="text-sm text-gray-600 leading-relaxed"></p>
+      </div>
+
+      <!-- AUTO FOLLOW-UP INFO -->
+      <div class="bg-purple-50 border border-purple-100 rounded-2xl p-4 fade-up">
+        <div class="flex items-start gap-2">
+          <div class="w-7 h-7 bg-purple-600 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+            <i class="ti ti-robot text-white text-sm"></i>
+          </div>
+          <div>
+            <p class="text-sm font-semibold text-gray-800">Agentic Auto Follow-up Active</p>
+            <p class="text-xs text-gray-500 mt-1">AI monitors this issue. If unresolved after 3 days, it automatically escalates to the department head and notifies you.</p>
+            <div id="followUpStatus" class="mt-2 text-xs font-medium text-purple-700 bg-purple-100 rounded-lg px-2 py-1 inline-flex items-center gap-1">
+              <i class="ti ti-clock text-purple-500"></i>
+              <span id="followUpText">Calculating follow-up time...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Manual escalate button (for demo) -->
+        <button onclick="triggerEscalation()" id="escalateBtn"
+          class="mt-3 w-full border border-purple-200 text-purple-700 text-xs font-semibold py-2.5 rounded-xl hover:bg-purple-100 transition-colors flex items-center justify-center gap-2">
+          <i class="ti ti-bolt"></i> Simulate Auto-Escalation (Demo)
+        </button>
+      </div>
+
+      <!-- REPORTER INFO -->
+      <div class="bg-white rounded-2xl p-4 card-shadow flex items-center gap-3 fade-up">
+        <img id="reporterPhoto" src="" alt="reporter" class="w-10 h-10 rounded-full border-2 border-green-100 bg-gray-100 flex-shrink-0"/>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-semibold text-gray-800" id="reporterName">Anonymous</p>
+          <p class="text-xs text-gray-400">Reported this issue</p>
+        </div>
+        <div class="text-right">
+          <div class="text-xs font-bold text-green-600">+10 pts</div>
+          <div class="text-xs text-gray-400">earned</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 flex justify-around items-center py-3 px-4 z-30 md:hidden">
+    <a href="index.html" class="flex flex-col items-center gap-0.5 text-gray-400"><i class="ti ti-home text-xl"></i><span class="text-xs">Home</span></a>
+    <a href="map.html" class="flex flex-col items-center gap-0.5 text-gray-400"><i class="ti ti-map text-xl"></i><span class="text-xs">Map</span></a>
+    <a href="report.html" class="flex flex-col items-center gap-0.5 -mt-5">
+      <div class="w-12 h-12 bg-green-600 rounded-full flex items-center justify-center shadow-lg shadow-green-300">
+        <i class="ti ti-plus text-white text-xl"></i>
+      </div>
+    </a>
+    <a href="dashboard.html" class="flex flex-col items-center gap-0.5 text-gray-400"><i class="ti ti-chart-bar text-xl"></i><span class="text-xs">Stats</span></a>
+    <a href="profile.html" class="flex flex-col items-center gap-0.5 text-gray-400"><i class="ti ti-user text-xl"></i><span class="text-xs">Profile</span></a>
+  </nav>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc, updateDoc, addDoc, collection, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCCwxMjiGmfSbcTbbOSK4cYfhxsMAd4PBI",
+      authDomain: "nagarfix-38aba.firebaseapp.com",
+      projectId: "nagarfix-38aba",
+      storageBucket: "nagarfix-38aba.firebasestorage.app",
+      messagingSenderId: "361272465639",
+      appId: "1:361272465639:web:21243dde4a27584e1b6a42"
+    };
+
+    const GEMINI_KEY = "YOUR_GEMINI_API_KEY"; // 🔑 Replace this
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let currentUser = null;
+    let issueData = null;
+    let issueId = null;
+
+    // ── GET ISSUE ID FROM URL ──────────────────────────────
+    const params = new URLSearchParams(window.location.search);
+    issueId = params.get('id');
+
+    onAuthStateChanged(auth, user => { currentUser = user; });
+
+    // ── LOAD ISSUE ─────────────────────────────────────────
+    async function loadIssue() {
+      if (!issueId) { showNotFound(); return; }
+
+      try {
+        const snap = await getDoc(doc(db, 'issues', issueId));
+        if (!snap.exists()) { showNotFound(); return; }
+
+        issueData = { id: snap.id, ...snap.data() };
+        renderIssue(issueData);
+        checkAutoFollowUp(issueData);
+      } catch(e) {
+        console.error(e);
+        showNotFound();
+      }
+    }
+
+    function showNotFound() {
+      document.getElementById('loadingState').classList.add('hidden');
+      document.getElementById('notFound').classList.remove('hidden');
+    }
+
+    // ── RENDER ─────────────────────────────────────────────
+    function renderIssue(issue) {
+      document.getElementById('loadingState').classList.add('hidden');
+      document.getElementById('issueContent').classList.remove('hidden');
+      document.title = `${issue.title || 'Issue'} — NagarFix`;
+
+      // Photo
+      if (issue.photoURL) {
+        const img = document.getElementById('issuePhoto');
+        img.src = issue.photoURL;
+        img.classList.remove('hidden');
+        document.getElementById('photoPlaceholder').classList.add('hidden');
+      }
+
+      // Status badge
+      const bConfig = { reported:['badge-reported','Reported'], verified:['badge-verified','Verified'], in_progress:['badge-progress','In Progress'], resolved:['badge-resolved','Resolved'] };
+      const [bc, bl] = bConfig[issue.status] || ['badge-reported','Reported'];
+      const sb = document.getElementById('statusBadge');
+      sb.className = `text-xs font-bold px-3 py-1.5 rounded-full shadow-sm ${bc}`;
+      sb.textContent = bl;
+
+      // Severity
+      const sevColors = { high:'text-red-600 bg-red-50', medium:'text-yellow-600 bg-yellow-50', low:'text-green-600 bg-green-50' };
+      const sevBadge = document.getElementById('severityBadge');
+      sevBadge.className = `text-xs font-bold px-3 py-1.5 rounded-full bg-white/90 shadow-sm ${sevColors[issue.severity]||'text-gray-600'}`;
+      sevBadge.textContent = `${issue.severity?.charAt(0).toUpperCase()+issue.severity?.slice(1) || 'Unknown'} Severity`;
+
+      // Title + meta
+      document.getElementById('issueTitle').textContent = issue.title || 'Untitled Issue';
+      document.getElementById('issueAddr').textContent = issue.location?.address || 'Location unknown';
+      document.getElementById('issueDept').textContent = issue.department || 'Municipal Corporation';
+
+      const date = issue.reportedAt?.toDate
+        ? issue.reportedAt.toDate().toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' })
+        : 'Recently';
+      document.getElementById('issueDate').textContent = date;
+
+      // AI section
+      document.getElementById('aiCategory').textContent = issue.category || '—';
+      const sevEl = document.getElementById('aiSeverity');
+      sevEl.textContent = issue.severity ? issue.severity.charAt(0).toUpperCase()+issue.severity.slice(1) : '—';
+      sevEl.className = `text-sm font-bold ${issue.severity==='high'?'text-red-600':issue.severity==='medium'?'text-yellow-600':'text-green-600'}`;
+
+      if (issue.urgencyNote) {
+        document.getElementById('aiUrgencyText').textContent = issue.urgencyNote;
+        document.getElementById('aiUrgency').classList.remove('hidden');
+      }
+
+      // Description
+      if (issue.description) {
+        document.getElementById('issueDesc').textContent = issue.description;
+        document.getElementById('descSection').classList.remove('hidden');
+      }
+
+      // Escalation banner
+      if (issue.escalated) {
+        document.getElementById('escalationBanner').classList.remove('hidden');
+      }
+
+      // Votes
+      renderVotes(issue.votes || 0);
+
+      // Timeline
+      renderTimeline(issue.status);
+
+      // Reporter
+      document.getElementById('reporterName').textContent = issue.reporterName || 'Anonymous';
+      if (issue.reporterPhoto) document.getElementById('reporterPhoto').src = issue.reporterPhoto;
+
+      // Show status update if current user is reporter
+      onAuthStateChanged(auth, user => {
+        if (user && user.uid === issue.reportedBy) {
+          document.getElementById('statusUpdateSection').classList.remove('hidden');
+        }
+      });
+
+      // AI resolution tip
+      if (issue.category) generateResolutionTip(issue);
+    }
+
+    // ── VOTES ──────────────────────────────────────────────
+    function renderVotes(votes) {
+      const needed = 4;
+      const pct = Math.min(100, (votes / needed) * 100);
+      document.getElementById('voteCount').textContent = `${votes} / ${needed} needed`;
+      document.getElementById('voteBar').style.width = `${pct}%`;
+
+      if (votes >= needed) {
+        document.getElementById('voteMsg').textContent = '✅ Verified by community — escalated to priority';
+        document.getElementById('voteBar').style.background = '#16a34a';
+      } else {
+        document.getElementById('voteMsg').textContent = `${needed - votes} more confirmations needed for priority escalation`;
+      }
+    }
+
+    window.voteIssue = async () => {
+      if (!currentUser) { alert('Sign in to verify issues.'); return; }
+
+      const voteId = `${issueId}_${currentUser.uid}`;
+      const voteRef = doc(db, 'votes', voteId);
+      const voteSnap = await getDoc(voteRef);
+      if (voteSnap.exists()) { alert('You already verified this issue!'); return; }
+
+      const btn = document.getElementById('voteBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<div class="spinner" style="border-top-color:white;width:16px;height:16px;border-width:2px"></div> Verifying...';
+
+      try {
+        await addDoc(collection(db, 'votes'), {
+          issueId, userId: currentUser.uid, votedAt: serverTimestamp()
+        });
+
+        const issueRef = doc(db, 'issues', issueId);
+        const newVotes = (issueData.votes || 0) + 1;
+        const updateData = { votes: increment(1), lastChecked: serverTimestamp() };
+        if (newVotes >= 4 && issueData.status === 'reported') updateData.status = 'verified';
+        await updateDoc(issueRef, updateData);
+
+        await updateDoc(doc(db, 'users', currentUser.uid), {
+          points: increment(5), verificationsCount: increment(1)
+        }).catch(() => {});
+
+        issueData.votes = newVotes;
+        if (newVotes >= 4 && issueData.status === 'reported') {
+          issueData.status = 'verified';
+          renderTimeline('verified');
+          const sb = document.getElementById('statusBadge');
+          sb.className = 'text-xs font-bold px-3 py-1.5 rounded-full shadow-sm badge-verified';
+          sb.textContent = 'Verified';
+        }
+        renderVotes(newVotes);
+
+        btn.innerHTML = '<i class="ti ti-check"></i> Verified! (+5 pts earned)';
+        btn.className = 'w-full bg-gray-200 text-gray-600 py-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2';
+      } catch(e) {
+        console.error(e);
+        btn.disabled = false;
+        btn.innerHTML = '<i class="ti ti-thumb-up"></i> Confirm this Issue (+5 pts)';
+      }
+    };
+
+    // ── STATUS UPDATE ──────────────────────────────────────
+    window.updateStatus = async (newStatus) => {
+      if (!currentUser || !issueData || currentUser.uid !== issueData.reportedBy) return;
+      try {
+        const updateData = { status: newStatus, lastChecked: serverTimestamp() };
+        if (newStatus === 'resolved') updateData.resolvedAt = serverTimestamp();
+        await updateDoc(doc(db, 'issues', issueId), updateData);
+        issueData.status = newStatus;
+        renderTimeline(newStatus);
+        const bConfig = { in_progress:['badge-progress','In Progress'], resolved:['badge-resolved','Resolved'] };
+        const [bc, bl] = bConfig[newStatus] || ['badge-reported','Reported'];
+        const sb = document.getElementById('statusBadge');
+        sb.className = `text-xs font-bold px-3 py-1.5 rounded-full shadow-sm ${bc}`;
+        sb.textContent = bl;
+        alert(`Status updated to "${bl}" successfully!`);
+      } catch(e) { console.error(e); alert('Failed to update status.'); }
+    };
+
+    // ── TIMELINE ───────────────────────────────────────────
+    function renderTimeline(status) {
+      const steps = [
+        { key:'reported', label:'Reported', desc:'Issue submitted by citizen', icon:'ti-flag' },
+        { key:'verified', label:'Verified', desc:'Community confirmed the issue', icon:'ti-users' },
+        { key:'in_progress', label:'In Progress', desc:'Department working on fix', icon:'ti-tool' },
+        { key:'resolved', label:'Resolved', desc:'Issue has been fixed!', icon:'ti-check' },
+      ];
+      const order = ['reported','verified','in_progress','resolved'];
+      const currentIdx = order.indexOf(status);
+
+      document.getElementById('timelineSteps').innerHTML = steps.map((step, i) => {
+        const done = i <= currentIdx;
+        const active = i === currentIdx;
+        return `
+          <div class="flex items-start gap-3 relative">
+            <div class="w-7 h-7 rounded-full border-2 flex items-center justify-center flex-shrink-0 z-10 ${done ? 'bg-green-600 border-green-600' : 'bg-white border-gray-200'}">
+              <i class="ti ${step.icon} text-xs ${done ? 'text-white' : 'text-gray-400'}"></i>
+            </div>
+            <div class="flex-1 pb-4">
+              <div class="flex items-center gap-2">
+                <p class="text-sm font-semibold ${done ? 'text-gray-900' : 'text-gray-400'}">${step.label}</p>
+                ${active ? '<span class="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">Current</span>' : ''}
+              </div>
+              <p class="text-xs ${done ? 'text-gray-500' : 'text-gray-300'} mt-0.5">${step.desc}</p>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // ── AUTO FOLLOW-UP ─────────────────────────────────────
+    function checkAutoFollowUp(issue) {
+      if (issue.status === 'resolved') {
+        document.getElementById('followUpText').textContent = 'Issue resolved — no follow-up needed ✅';
+        document.getElementById('escalateBtn').classList.add('hidden');
+        return;
+      }
+
+      if (!issue.reportedAt?.toDate) {
+        document.getElementById('followUpText').textContent = 'Monitoring active';
+        return;
+      }
+
+      const reportedDate = issue.reportedAt.toDate();
+      const now = new Date();
+      const daysSince = Math.floor((now - reportedDate) / (1000 * 60 * 60 * 24));
+      const daysLeft = Math.max(0, 3 - daysSince);
+
+      if (issue.escalated) {
+        document.getElementById('followUpText').textContent = 'Already escalated to department head';
+        document.getElementById('escalateBtn').classList.add('hidden');
+      } else if (daysSince >= 3) {
+        document.getElementById('followUpText').textContent = `${daysSince} days old — escalation overdue!`;
+        document.getElementById('followUpText').className = 'text-red-700';
+      } else {
+        document.getElementById('followUpText').textContent = daysLeft === 0
+          ? 'Escalates today if not resolved'
+          : `Auto-escalates in ${daysLeft} day${daysLeft !== 1 ? 's' : ''} if unresolved`;
+      }
+    }
+
+    window.triggerEscalation = async () => {
+      if (!issueData || issueData.status === 'resolved') {
+        alert('This issue is already resolved!'); return;
+      }
+      const btn = document.getElementById('escalateBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<div class="spinner" style="width:14px;height:14px;border-width:2px;border-top-color:#7c3aed"></div> Escalating...';
+
+      try {
+        await updateDoc(doc(db, 'issues', issueId), {
+          escalated: true,
+          escalatedAt: serverTimestamp(),
+          status: issueData.status === 'reported' ? 'verified' : issueData.status
+        });
+
+        // Log escalation notification
+        await addDoc(collection(db, 'notifications'), {
+          userId: issueData.reportedBy,
+          issueId,
+          message: `Your issue "${issueData.title}" has been escalated to ${issueData.department} head.`,
+          type: 'escalation',
+          read: false,
+          createdAt: serverTimestamp()
+        });
+
+        issueData.escalated = true;
+        document.getElementById('escalationBanner').classList.remove('hidden');
+        document.getElementById('followUpText').textContent = 'Escalated to department head ✅';
+        btn.innerHTML = '<i class="ti ti-check"></i> Escalated Successfully!';
+        btn.className = 'mt-3 w-full border border-green-200 text-green-700 text-xs font-semibold py-2.5 rounded-xl bg-green-50 flex items-center justify-center gap-2';
+      } catch(e) {
+        console.error(e);
+        btn.disabled = false;
+        btn.innerHTML = '<i class="ti ti-bolt"></i> Simulate Auto-Escalation (Demo)';
+      }
+    };
+
+    // ── AI RESOLUTION TIP ──────────────────────────────────
+    async function generateResolutionTip(issue) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_KEY}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [{ text: `Give one practical tip (max 2 sentences) for a citizen dealing with a "${issue.category}" civic issue while waiting for government response. Be specific and actionable. No markdown.` }]
+              }]
+            })
+          }
+        );
+        const data = await res.json();
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (text) {
+          document.getElementById('resolutionTipText').textContent = text;
+          document.getElementById('resolutionTip').classList.remove('hidden');
+        }
+      } catch(e) { console.error(e); }
+    }
+
+    // ── SHARE ──────────────────────────────────────────────
+    window.shareIssue = () => {
+      if (navigator.share) {
+        navigator.share({
+          title: issueData?.title || 'NagarFix Issue',
+          text: `Check this civic issue reported on NagarFix: ${issueData?.title}`,
+          url: window.location.href
+        });
+      } else {
+        navigator.clipboard.writeText(window.location.href);
+        alert('Link copied to clipboard!');
+      }
+    };
+
+    // ── INIT ───────────────────────────────────────────────
+    loadIssue();
+  </script>
+</body>
+</html>

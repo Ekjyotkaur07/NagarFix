@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard — NagarFix</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    .card-shadow { box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+    .stat-card { background: linear-gradient(135deg, var(--from), var(--to)); }
+    .health-ring { transform: rotate(-90deg); transform-origin: center; }
+    @keyframes countUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+    .count-anim { animation: countUp 0.6s ease forwards; }
+    .skeleton { background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .trend-up { color: #16a34a; }
+    .trend-down { color: #ef4444; }
+    .badge-high { background:#fee2e2; color:#991b1b; }
+    .badge-medium { background:#fef9c3; color:#854d0e; }
+    .badge-low { background:#dcfce7; color:#166534; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen pb-28">
+
+  <!-- TOP BAR -->
+  <div class="bg-white border-b border-gray-100 px-4 py-4 flex items-center gap-3 sticky top-0 z-30">
+    <a href="index.html" class="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-gray-100 transition-colors">
+      <i class="ti ti-arrow-left text-gray-600 text-lg"></i>
+    </a>
+    <div>
+      <h1 class="font-bold text-base text-gray-900">Impact Dashboard</h1>
+      <p class="text-xs text-gray-400" id="lastUpdated">Loading data...</p>
+    </div>
+    <button onclick="loadDashboard()" class="ml-auto w-8 h-8 flex items-center justify-center rounded-xl hover:bg-gray-100 transition-colors">
+      <i class="ti ti-refresh text-gray-500"></i>
+    </button>
+  </div>
+
+  <div class="max-w-xl mx-auto px-4 pt-5 space-y-4">
+
+    <!-- AREA HEALTH SCORE -->
+    <div class="bg-white rounded-2xl p-5 card-shadow">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <p class="text-xs font-medium text-gray-400 uppercase tracking-wide">Area Health Score</p>
+          <p class="text-xs text-gray-400 mt-0.5">Based on resolution rate</p>
+        </div>
+        <div id="healthLabel" class="text-xs font-bold px-3 py-1 rounded-full bg-green-100 text-green-700">Calculating...</div>
+      </div>
+      <div class="flex items-center gap-6">
+        <!-- Ring -->
+        <div class="relative w-28 h-28 flex-shrink-0">
+          <svg class="w-28 h-28" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="#f3f4f6" stroke-width="12"/>
+            <circle id="healthRing" cx="60" cy="60" r="50" fill="none" stroke="#16a34a" stroke-width="12"
+              stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314"
+              class="health-ring transition-all duration-1000"/>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span id="healthScore" class="text-2xl font-extrabold text-gray-900">—</span>
+            <span class="text-xs text-gray-400">/100</span>
+          </div>
+        </div>
+        <!-- Breakdown -->
+        <div class="flex-1 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-gray-500 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-green-500 inline-block"></span>Resolved</span>
+            <span id="pctResolved" class="font-semibold text-gray-700">—</span>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-gray-500 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-yellow-400 inline-block"></span>In Progress</span>
+            <span id="pctProgress" class="font-semibond text-gray-700">—</span>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-gray-500 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-red-400 inline-block"></span>Unresolved</span>
+            <span id="pctUnresolved" class="font-semibold text-gray-700">—</span>
+          </div>
+          <div class="flex items-center justify-between text-xs pt-1 border-t border-gray-100">
+            <span class="text-gray-500">Avg Resolution</span>
+            <span id="avgResolution" class="font-semibold text-gray-700">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STAT CARDS -->
+    <div class="grid grid-cols-2 gap-3">
+      <div class="bg-white rounded-2xl p-4 card-shadow">
+        <div class="w-9 h-9 bg-blue-100 rounded-xl flex items-center justify-center mb-3">
+          <i class="ti ti-clipboard-list text-blue-600"></i>
+        </div>
+        <div id="statTotal" class="text-2xl font-extrabold text-gray-900">—</div>
+        <div class="text-xs text-gray-400 mt-0.5">Total Issues</div>
+        <div id="statTotalTrend" class="text-xs mt-1 font-medium"></div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 card-shadow">
+        <div class="w-9 h-9 bg-green-100 rounded-xl flex items-center justify-center mb-3">
+          <i class="ti ti-check text-green-600"></i>
+        </div>
+        <div id="statResolved" class="text-2xl font-extrabold text-green-600">—</div>
+        <div class="text-xs text-gray-400 mt-0.5">Issues Resolved</div>
+        <div class="text-xs mt-1 font-medium text-green-500" id="statResolvedPct"></div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 card-shadow">
+        <div class="w-9 h-9 bg-yellow-100 rounded-xl flex items-center justify-center mb-3">
+          <i class="ti ti-clock text-yellow-600"></i>
+        </div>
+        <div id="statAvgDays" class="text-2xl font-extrabold text-gray-900">—</div>
+        <div class="text-xs text-gray-400 mt-0.5">Avg Days to Fix</div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 card-shadow">
+        <div class="w-9 h-9 bg-purple-100 rounded-xl flex items-center justify-center mb-3">
+          <i class="ti ti-users text-purple-600"></i>
+        </div>
+        <div id="statCitizens" class="text-2xl font-extrabold text-gray-900">—</div>
+        <div class="text-xs text-gray-400 mt-0.5">Active Citizens</div>
+      </div>
+    </div>
+
+    <!-- ISSUE BY CATEGORY CHART -->
+    <div class="bg-white rounded-2xl p-4 card-shadow">
+      <p class="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
+        <i class="ti ti-chart-donut text-green-600"></i> Issues by Category
+      </p>
+      <div class="flex items-center gap-4">
+        <div class="w-36 h-36 flex-shrink-0">
+          <canvas id="categoryChart"></canvas>
+        </div>
+        <div id="categoryLegend" class="flex-1 space-y-2"></div>
+      </div>
+    </div>
+
+    <!-- STATUS BREAKDOWN CHART -->
+    <div class="bg-white rounded-2xl p-4 card-shadow">
+      <p class="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
+        <i class="ti ti-chart-bar text-green-600"></i> Weekly Trend
+      </p>
+      <canvas id="trendChart" height="120"></canvas>
+    </div>
+
+    <!-- SEVERITY BREAKDOWN -->
+    <div class="bg-white rounded-2xl p-4 card-shadow">
+      <p class="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
+        <i class="ti ti-alert-triangle text-green-600"></i> Severity Breakdown
+      </p>
+      <div class="space-y-3">
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-medium text-red-600 flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-red-500 inline-block"></span>High</span>
+            <span id="sevHighCount" class="text-gray-500">—</span>
+          </div>
+          <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+            <div id="sevHighBar" class="h-full bg-red-500 rounded-full transition-all duration-700" style="width:0%"></div>
+          </div>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-medium text-yellow-600 flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-yellow-400 inline-block"></span>Medium</span>
+            <span id="sevMedCount" class="text-gray-500">—</span>
+          </div>
+          <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+            <div id="sevMedBar" class="h-full bg-yellow-400 rounded-full transition-all duration-700" style="width:0%"></div>
+          </div>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-medium text-green-600 flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-green-500 inline-block"></span>Low</span>
+            <span id="sevLowCount" class="text-gray-500">—</span>
+          </div>
+          <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+            <div id="sevLowBar" class="h-full bg-green-500 rounded-full transition-all duration-700" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MOST COMMON ISSUES -->
+    <div class="bg-white rounded-2xl p-4 card-shadow">
+      <p class="text-sm font-semibold text-gray-800 mb-3 flex items-center gap-2">
+        <i class="ti ti-flame text-green-600"></i> Most Common Issues
+      </p>
+      <div id="commonIssues" class="space-y-2"></div>
+    </div>
+
+    <!-- DEPARTMENT PERFORMANCE -->
+    <div class="bg-white rounded-2xl p-4 card-shadow">
+      <p class="text-sm font-semibold text-gray-800 mb-3 flex items-center gap-2">
+        <i class="ti ti-building text-green-600"></i> Department Performance
+      </p>
+      <div id="deptPerformance" class="space-y-3"></div>
+    </div>
+
+    <!-- PREDICTIVE INSIGHT CARD -->
+    <div class="bg-gradient-to-br from-purple-50 to-blue-50 border border-purple-100 rounded-2xl p-4">
+      <div class="flex items-center gap-2 mb-3">
+        <div class="w-8 h-8 bg-purple-600 rounded-lg flex items-center justify-center">
+          <i class="ti ti-brain text-white text-sm"></i>
+        </div>
+        <span class="text-sm font-semibold text-gray-800">AI Predictive Insight</span>
+        <span class="ml-auto text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full font-medium">Beta</span>
+      </div>
+      <div id="aiInsight" class="text-xs text-gray-600 leading-relaxed space-y-2">
+        <div class="skeleton h-3 rounded w-full"></div>
+        <div class="skeleton h-3 rounded w-4/5"></div>
+        <div class="skeleton h-3 rounded w-3/4"></div>
+      </div>
+    </div>
+
+    <!-- TOP REPORTERS -->
+    <div class="bg-white rounded-2xl p-4 card-shadow">
+      <p class="text-sm font-semibold text-gray-800 mb-3 flex items-center gap-2">
+        <i class="ti ti-trophy text-yellow-500"></i> Top Community Heroes
+      </p>
+      <div id="topReporters" class="space-y-2"></div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 flex justify-around items-center py-3 px-4 z-30 md:hidden">
+    <a href="index.html" class="flex flex-col items-center gap-0.5 text-gray-400">
+      <i class="ti ti-home text-xl"></i><span class="text-xs">Home</span>
+    </a>
+    <a href="map.html" class="flex flex-col items-center gap-0.5 text-gray-400">
+      <i class="ti ti-map text-xl"></i><span class="text-xs">Map</span>
+    </a>
+    <a href="report.html" class="flex flex-col items-center gap-0.5 -mt-5">
+      <div class="w-12 h-12 bg-green-600 rounded-full flex items-center justify-center shadow-lg shadow-green-300">
+        <i class="ti ti-plus text-white text-xl"></i>
+      </div>
+    </a>
+    <a href="dashboard.html" class="flex flex-col items-center gap-0.5 text-green-600">
+      <i class="ti ti-chart-bar text-xl"></i><span class="text-xs font-medium">Stats</span>
+    </a>
+    <a href="profile.html" class="flex flex-col items-center gap-0.5 text-gray-400">
+      <i class="ti ti-user text-xl"></i><span class="text-xs">Profile</span>
+    </a>
+  </nav>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+    import { getFirestore, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCCwxMjiGmfSbcTbbOSK4cYfhxsMAd4PBI",
+      authDomain: "nagarfix-38aba.firebaseapp.com",
+      projectId: "nagarfix-38aba",
+      storageBucket: "nagarfix-38aba.firebasestorage.app",
+      messagingSenderId: "361272465639",
+      appId: "1:361272465639:web:21243dde4a27584e1b6a42"
+    };
+
+    const GEMINI_KEY = "YOUR_GEMINI_API_KEY"; // 🔑 Replace this
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let categoryChartInstance = null;
+    let trendChartInstance = null;
+
+    window.loadDashboard = async function() {
+      document.getElementById('lastUpdated').textContent = 'Updating...';
+      try {
+        const q = query(collection(db, 'issues'), orderBy('reportedAt', 'desc'));
+        const snap = await getDocs(q);
+        const issues = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        const usersSnap = await getDocs(collection(db, 'users'));
+        const users = usersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        renderStats(issues, users);
+        renderHealthScore(issues);
+        renderCategoryChart(issues);
+        renderTrendChart(issues);
+        renderSeverity(issues);
+        renderCommonIssues(issues);
+        renderDeptPerformance(issues);
+        renderTopReporters(users);
+        generateAIInsight(issues);
+
+        document.getElementById('lastUpdated').textContent = `Updated ${new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`;
+      } catch(e) {
+        console.error(e);
+        document.getElementById('lastUpdated').textContent = 'Failed to load data';
+      }
+    };
+
+    // ── STATS ──────────────────────────────────────────────
+    function renderStats(issues, users) {
+      const total = issues.length;
+      const resolved = issues.filter(i => i.status === 'resolved').length;
+      const pct = total ? Math.round((resolved / total) * 100) : 0;
+
+      // Avg resolution days
+      const resolvedWithDates = issues.filter(i => i.status === 'resolved' && i.resolvedAt && i.reportedAt);
+      const avgDays = resolvedWithDates.length
+        ? Math.round(resolvedWithDates.reduce((acc, i) => {
+            const diff = (i.resolvedAt.toDate() - i.reportedAt.toDate()) / (1000 * 60 * 60 * 24);
+            return acc + diff;
+          }, 0) / resolvedWithDates.length)
+        : 0;
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statResolved').textContent = resolved;
+      document.getElementById('statResolvedPct').textContent = `${pct}% resolution rate`;
+      document.getElementById('statAvgDays').textContent = avgDays || '—';
+      document.getElementById('statCitizens').textContent = users.length;
+    }
+
+    // ── HEALTH SCORE ───────────────────────────────────────
+    function renderHealthScore(issues) {
+      const total = issues.length;
+      if (!total) return;
+      const resolved = issues.filter(i => i.status === 'resolved').length;
+      const inProgress = issues.filter(i => i.status === 'in_progress').length;
+      const unresolved = total - resolved - inProgress;
+
+      const score = Math.round((resolved / total) * 70 + (inProgress / total) * 20);
+      const clampedScore = Math.min(100, Math.max(0, score));
+
+      // Animate ring
+      const circumference = 314;
+      const offset = circumference - (clampedScore / 100) * circumference;
+      setTimeout(() => {
+        document.getElementById('healthRing').style.strokeDashoffset = offset;
+        const color = clampedScore >= 70 ? '#16a34a' : clampedScore >= 40 ? '#f59e0b' : '#ef4444';
+        document.getElementById('healthRing').style.stroke = color;
+      }, 300);
+
+      document.getElementById('healthScore').textContent = clampedScore;
+
+      const label = clampedScore >= 70 ? 'Healthy 🟢' : clampedScore >= 40 ? 'Moderate 🟡' : 'Critical 🔴';
+      const labelEl = document.getElementById('healthLabel');
+      labelEl.textContent = label;
+      labelEl.className = `text-xs font-bold px-3 py-1 rounded-full ${clampedScore >= 70 ? 'bg-green-100 text-green-700' : clampedScore >= 40 ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'}`;
+
+      document.getElementById('pctResolved').textContent = `${Math.round((resolved/total)*100)}% (${resolved})`;
+      document.getElementById('pctProgress').textContent = `${Math.round((inProgress/total)*100)}% (${inProgress})`;
+      document.getElementById('pctUnresolved').textContent = `${Math.round((unresolved/total)*100)}% (${unresolved})`;
+
+      const resolvedWithDates = issues.filter(i => i.status === 'resolved' && i.resolvedAt && i.reportedAt);
+      const avgDays = resolvedWithDates.length
+        ? Math.round(resolvedWithDates.reduce((acc, i) => acc + (i.resolvedAt.toDate() - i.reportedAt.toDate()) / 86400000, 0) / resolvedWithDates.length)
+        : null;
+      document.getElementById('avgResolution').textContent = avgDays ? `${avgDays} days` : 'No data yet';
+    }
+
+    // ── CATEGORY CHART ─────────────────────────────────────
+    function renderCategoryChart(issues) {
+      const cats = { pothole:0, garbage:0, leakage:0, streetlight:0, sewage:0, other:0 };
+      issues.forEach(i => { if (cats[i.category] !== undefined) cats[i.category]++; else cats.other++; });
+
+      const labels = Object.keys(cats).map(c => c.charAt(0).toUpperCase() + c.slice(1));
+      const data = Object.values(cats);
+      const colors = ['#ef4444','#f59e0b','#3b82f6','#f97316','#8b5cf6','#94a3b8'];
+
+      if (categoryChartInstance) categoryChartInstance.destroy();
+      categoryChartInstance = new Chart(document.getElementById('categoryChart'), {
+        type: 'doughnut',
+        data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0, hoverOffset: 4 }] },
+        options: { cutout: '65%', plugins: { legend: { display: false } }, responsive: true }
+      });
+
+      const legend = document.getElementById('categoryLegend');
+      legend.innerHTML = labels.map((l, i) => `
+        <div class="flex items-center justify-between text-xs">
+          <span class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full flex-shrink-0" style="background:${colors[i]}"></span>
+            ${l}
+          </span>
+          <span class="font-semibold text-gray-700">${data[i]}</span>
+        </div>`).join('');
+    }
+
+    // ── TREND CHART ────────────────────────────────────────
+    function renderTrendChart(issues) {
+      const days = [];
+      const reported = [];
+      const resolved = [];
+
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const label = d.toLocaleDateString('en-IN', { weekday: 'short' });
+        days.push(label);
+
+        const dayStart = new Date(d); dayStart.setHours(0,0,0,0);
+        const dayEnd = new Date(d); dayEnd.setHours(23,59,59,999);
+
+        reported.push(issues.filter(issue => {
+          if (!issue.reportedAt?.toDate) return false;
+          const t = issue.reportedAt.toDate();
+          return t >= dayStart && t <= dayEnd;
+        }).length);
+
+        resolved.push(issues.filter(issue => {
+          if (!issue.resolvedAt?.toDate) return false;
+          const t = issue.resolvedAt.toDate();
+          return t >= dayStart && t <= dayEnd;
+        }).length);
+      }
+
+      if (trendChartInstance) trendChartInstance.destroy();
+      trendChartInstance = new Chart(document.getElementById('trendChart'), {
+        type: 'bar',
+        data: {
+          labels: days,
+          datasets: [
+            { label: 'Reported', data: reported, backgroundColor: '#fca5a5', borderRadius: 6, borderSkipped: false },
+            { label: 'Resolved', data: resolved, backgroundColor: '#86efac', borderRadius: 6, borderSkipped: false }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 10, padding: 12 } } },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+            y: { grid: { color: '#f3f4f6' }, ticks: { font: { size: 11 }, stepSize: 1 }, beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    // ── SEVERITY ───────────────────────────────────────────
+    function renderSeverity(issues) {
+      const total = issues.length || 1;
+      const high = issues.filter(i => i.severity === 'high').length;
+      const med = issues.filter(i => i.severity === 'medium').length;
+      const low = issues.filter(i => i.severity === 'low').length;
+
+      document.getElementById('sevHighCount').textContent = `${high} issues (${Math.round(high/total*100)}%)`;
+      document.getElementById('sevMedCount').textContent = `${med} issues (${Math.round(med/total*100)}%)`;
+      document.getElementById('sevLowCount').textContent = `${low} issues (${Math.round(low/total*100)}%)`;
+
+      setTimeout(() => {
+        document.getElementById('sevHighBar').style.width = `${(high/total)*100}%`;
+        document.getElementById('sevMedBar').style.width = `${(med/total)*100}%`;
+        document.getElementById('sevLowBar').style.width = `${(low/total)*100}%`;
+      }, 400);
+    }
+
+    // ── COMMON ISSUES ──────────────────────────────────────
+    function renderCommonIssues(issues) {
+      const cats = {};
+      issues.forEach(i => { cats[i.category] = (cats[i.category] || 0) + 1; });
+      const sorted = Object.entries(cats).sort((a,b) => b[1]-a[1]).slice(0,4);
+      const total = issues.length || 1;
+      const icons = { pothole:'ti-road', garbage:'ti-trash', leakage:'ti-droplet', streetlight:'ti-bulb', sewage:'ti-ripple', other:'ti-dots' };
+
+      document.getElementById('commonIssues').innerHTML = sorted.map(([cat, count], idx) => `
+        <div class="flex items-center gap-3">
+          <div class="w-6 h-6 bg-gray-100 rounded-lg flex items-center justify-center flex-shrink-0 text-xs font-bold text-gray-500">${idx+1}</div>
+          <div class="w-8 h-8 bg-green-100 rounded-xl flex items-center justify-center flex-shrink-0">
+            <i class="ti ${icons[cat] || 'ti-alert-circle'} text-green-600 text-sm"></i>
+          </div>
+          <div class="flex-1">
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium text-gray-800 capitalize">${cat}</span>
+              <span class="text-gray-400">${count} issues</span>
+            </div>
+            <div class="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+              <div class="h-full bg-green-500 rounded-full" style="width:${(count/total)*100}%"></div>
+            </div>
+          </div>
+        </div>`).join('');
+
+      if (!sorted.length) document.getElementById('commonIssues').innerHTML = '<p class="text-xs text-gray-400 text-center py-4">No issues reported yet</p>';
+    }
+
+    // ── DEPT PERFORMANCE ───────────────────────────────────
+    function renderDeptPerformance(issues) {
+      const depts = {};
+      issues.forEach(i => {
+        const d = i.department || 'Municipal Corporation';
+        if (!depts[d]) depts[d] = { total:0, resolved:0 };
+        depts[d].total++;
+        if (i.status === 'resolved') depts[d].resolved++;
+      });
+
+      const sorted = Object.entries(depts).sort((a,b) => b[1].total - a[1].total).slice(0,4);
+      document.getElementById('deptPerformance').innerHTML = sorted.map(([dept, data]) => {
+        const pct = data.total ? Math.round((data.resolved/data.total)*100) : 0;
+        const color = pct >= 70 ? 'bg-green-500' : pct >= 40 ? 'bg-yellow-400' : 'bg-red-400';
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="font-medium text-gray-700 truncate">${dept}</span>
+              <span class="text-gray-400 flex-shrink-0 ml-2">${data.resolved}/${data.total} resolved</span>
+            </div>
+            <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+              <div class="h-full ${color} rounded-full transition-all duration-700" style="width:${pct}%"></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      if (!sorted.length) document.getElementById('deptPerformance').innerHTML = '<p class="text-xs text-gray-400 text-center py-4">No data yet</p>';
+    }
+
+    // ── TOP REPORTERS ──────────────────────────────────────
+    function renderTopReporters(users) {
+      const sorted = users.sort((a,b) => (b.points||0) - (a.points||0)).slice(0,5);
+      const medals = ['🥇','🥈','🥉','4️⃣','5️⃣'];
+      document.getElementById('topReporters').innerHTML = sorted.map((u,i) => `
+        <div class="flex items-center gap-3">
+          <span class="text-lg">${medals[i]}</span>
+          <img src="${u.photoURL||''}" onerror="this.src=''" class="w-8 h-8 rounded-full bg-gray-200 flex-shrink-0" alt="${u.name}"/>
+          <div class="flex-1 min-w-0">
+            <div class="text-sm font-medium text-gray-800 truncate">${u.name || 'Anonymous'}</div>
+            <div class="text-xs text-gray-400">${u.reportsCount||0} reports · ${u.verificationsCount||0} verified</div>
+          </div>
+          <div class="text-sm font-bold text-green-600">${u.points||0} pts</div>
+        </div>`).join('');
+
+      if (!sorted.length) document.getElementById('topReporters').innerHTML = '<p class="text-xs text-gray-400 text-center py-4">No citizens yet</p>';
+    }
+
+    // ── AI INSIGHT ─────────────────────────────────────────
+    async function generateAIInsight(issues) {
+      const summary = {
+        total: issues.length,
+        resolved: issues.filter(i => i.status === 'resolved').length,
+        highSeverity: issues.filter(i => i.severity === 'high' && i.status !== 'resolved').length,
+        topCategory: (() => {
+          const cats = {};
+          issues.forEach(i => cats[i.category] = (cats[i.category]||0)+1);
+          return Object.entries(cats).sort((a,b)=>b[1]-a[1])[0]?.[0] || 'none';
+        })(),
+        stale: issues.filter(i => {
+          if (i.status === 'resolved' || !i.reportedAt?.toDate) return false;
+          const days = (Date.now() - i.reportedAt.toDate()) / 86400000;
+          return days > 3;
+        }).length
+      };
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_KEY}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [{ text: `You are an AI civic analyst for NagarFix. Based on this city data, give 2-3 short actionable insights in plain text (no markdown, no bullet points, just 2-3 short sentences):
+Total issues: ${summary.total}
+Resolved: ${summary.resolved}
+High severity unresolved: ${summary.highSeverity}
+Most common issue type: ${summary.topCategory}
+Issues stale for 3+ days: ${summary.stale}
+Keep response under 80 words, practical and data-driven.` }]
+              }]
+            })
+          }
+        );
+        const data = await res.json();
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Unable to generate insight.';
+        document.getElementById('aiInsight').innerHTML = `<p class="text-xs text-gray-600 leading-relaxed">${text}</p>`;
+      } catch(e) {
+        document.getElementById('aiInsight').innerHTML = `<p class="text-xs text-gray-400">AI insight unavailable. Check your Gemini API key.</p>`;
+      }
+    }
+
+    // Load on page init
+    loadDashboard();
+  </script>
+</body>
+</html>

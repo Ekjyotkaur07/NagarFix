@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NagarFix — Fix Your City</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    .hero-gradient { background: linear-gradient(135deg, #166534 0%, #15803d 60%, #16a34a 100%); }
+    .card-hover { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .card-hover:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,0.1); }
+    .stat-card { background: rgba(255,255,255,0.12); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.2); }
+    .badge-resolved { background: #dcfce7; color: #166534; }
+    .badge-progress { background: #fef9c3; color: #854d0e; }
+    .badge-reported { background: #fee2e2; color: #991b1b; }
+    .nav-shadow { box-shadow: 0 1px 0 rgba(0,0,0,0.08); }
+    @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    .float-anim { animation: float 3s ease-in-out infinite; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+    .fade-up { animation: fadeUp 0.6s ease forwards; }
+    .fade-up-2 { animation: fadeUp 0.6s 0.15s ease both; }
+    .fade-up-3 { animation: fadeUp 0.6s 0.3s ease both; }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-900">
+
+  <!-- NAV -->
+  <nav class="bg-white nav-shadow sticky top-0 z-50 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center">
+        <i class="ti ti-map-pin text-white text-base"></i>
+      </div>
+      <span class="font-bold text-lg text-green-700">NagarFix</span>
+    </div>
+    <div class="hidden md:flex items-center gap-6 text-sm font-medium text-gray-600">
+      <a href="map.html" class="hover:text-green-600 transition-colors">Live Map</a>
+      <a href="dashboard.html" class="hover:text-green-600 transition-colors">Dashboard</a>
+      <a href="report.html" class="hover:text-green-600 transition-colors">Report Issue</a>
+    </div>
+    <button onclick="signInWithGoogle()" id="loginBtn"
+      class="bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors flex items-center gap-2">
+      <i class="ti ti-brand-google"></i> Sign in
+    </button>
+    <div id="userInfo" class="hidden items-center gap-3">
+      <img id="userPhoto" src="" class="w-8 h-8 rounded-full border-2 border-green-200" alt="profile"/>
+      <span id="userName" class="text-sm font-medium text-gray-700"></span>
+      <button onclick="logoutUser()" class="text-sm text-gray-400 hover:text-red-500 transition-colors">
+        <i class="ti ti-logout"></i>
+      </button>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero-gradient text-white px-4 pt-14 pb-20 text-center relative overflow-hidden">
+    <div class="absolute inset-0 opacity-10">
+      <div class="absolute top-8 left-8 w-32 h-32 rounded-full bg-white"></div>
+      <div class="absolute bottom-4 right-12 w-20 h-20 rounded-full bg-white"></div>
+      <div class="absolute top-1/2 left-1/4 w-12 h-12 rounded-full bg-white"></div>
+    </div>
+    <div class="relative max-w-2xl mx-auto">
+      <div class="inline-flex items-center gap-2 bg-white/20 backdrop-blur px-3 py-1.5 rounded-full text-xs font-semibold mb-5 fade-up">
+        <span class="w-2 h-2 bg-green-300 rounded-full animate-pulse"></span>
+        AI-Powered Civic Platform
+      </div>
+      <h1 class="text-4xl md:text-5xl font-extrabold leading-tight mb-4 fade-up-2">
+        Your City. <br/>Your Voice. <span class="text-green-300">Fixed.</span>
+      </h1>
+      <p class="text-green-100 text-base md:text-lg mb-8 fade-up-3">
+        Report potholes, leakages, broken lights — AI categorizes, routes to the right department, and follows up automatically.
+      </p>
+      <div class="flex flex-col sm:flex-row gap-3 justify-center fade-up-3">
+        <a href="report.html"
+          class="bg-white text-green-700 font-bold px-6 py-3 rounded-2xl hover:bg-green-50 transition-colors flex items-center justify-center gap-2 text-sm">
+          <i class="ti ti-plus-circle text-lg"></i> Report an Issue
+        </a>
+        <a href="map.html"
+          class="bg-green-500/30 border border-white/30 text-white font-semibold px-6 py-3 rounded-2xl hover:bg-green-500/50 transition-colors flex items-center justify-center gap-2 text-sm">
+          <i class="ti ti-map text-lg"></i> View Live Map
+        </a>
+      </div>
+    </div>
+
+    <!-- FLOATING STATS -->
+    <div class="relative max-w-3xl mx-auto mt-12 grid grid-cols-3 gap-3">
+      <div class="stat-card rounded-2xl p-4 text-center float-anim" style="animation-delay:0s">
+        <div class="text-2xl font-extrabold">1.2k+</div>
+        <div class="text-green-200 text-xs mt-1">Issues Reported</div>
+      </div>
+      <div class="stat-card rounded-2xl p-4 text-center float-anim" style="animation-delay:0.4s">
+        <div class="text-2xl font-extrabold">847</div>
+        <div class="text-green-200 text-xs mt-1">Resolved</div>
+      </div>
+      <div class="stat-card rounded-2xl p-4 text-center float-anim" style="animation-delay:0.8s">
+        <div class="text-2xl font-extrabold">3.2 days</div>
+        <div class="text-green-200 text-xs mt-1">Avg. Resolution</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACTION CARDS -->
+  <section class="px-4 -mt-4 max-w-2xl mx-auto">
+    <div class="grid grid-cols-2 gap-3">
+      <a href="report.html" class="bg-green-600 text-white rounded-2xl p-5 card-hover flex flex-col gap-3 shadow-lg shadow-green-200">
+        <div class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
+          <i class="ti ti-clipboard-list text-xl"></i>
+        </div>
+        <div>
+          <div class="font-bold text-base">Report</div>
+          <div class="text-green-100 text-xs mt-0.5">File a civic issue instantly</div>
+        </div>
+      </a>
+      <a href="map.html" class="bg-white text-gray-800 rounded-2xl p-5 card-hover flex flex-col gap-3 shadow border border-gray-100">
+        <div class="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center">
+          <i class="ti ti-map-2 text-xl text-green-600"></i>
+        </div>
+        <div>
+          <div class="font-bold text-base">Live Map</div>
+          <div class="text-gray-500 text-xs mt-0.5">See issues near you</div>
+        </div>
+      </a>
+      <a href="dashboard.html" class="bg-white text-gray-800 rounded-2xl p-5 card-hover flex flex-col gap-3 shadow border border-gray-100">
+        <div class="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
+          <i class="ti ti-chart-bar text-xl text-blue-600"></i>
+        </div>
+        <div>
+          <div class="font-bold text-base">Dashboard</div>
+          <div class="text-gray-500 text-xs mt-0.5">Impact & area health</div>
+        </div>
+      </a>
+      <a href="profile.html" class="bg-white text-gray-800 rounded-2xl p-5 card-hover flex flex-col gap-3 shadow border border-gray-100">
+        <div class="w-10 h-10 bg-yellow-100 rounded-xl flex items-center justify-center">
+          <i class="ti ti-trophy text-xl text-yellow-600"></i>
+        </div>
+        <div>
+          <div class="font-bold text-base">My Points</div>
+          <div class="text-gray-500 text-xs mt-0.5">Badges & leaderboard</div>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="px-4 py-12 max-w-2xl mx-auto">
+    <h2 class="text-xl font-bold text-gray-900 mb-6">How NagarFix works</h2>
+    <div class="space-y-4">
+      <div class="flex items-start gap-4 bg-white rounded-2xl p-4 border border-gray-100 shadow-sm card-hover">
+        <div class="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center flex-shrink-0">
+          <i class="ti ti-camera text-green-600 text-lg"></i>
+        </div>
+        <div>
+          <div class="font-semibold text-sm">1. Snap & Report</div>
+          <div class="text-gray-500 text-xs mt-1">Upload a photo — AI instantly identifies the issue type, severity, and urgency</div>
+        </div>
+      </div>
+      <div class="flex items-start gap-4 bg-white rounded-2xl p-4 border border-gray-100 shadow-sm card-hover">
+        <div class="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center flex-shrink-0">
+          <i class="ti ti-users text-blue-600 text-lg"></i>
+        </div>
+        <div>
+          <div class="font-semibold text-sm">2. Community Verifies</div>
+          <div class="text-gray-500 text-xs mt-1">Nearby citizens confirm the issue. 4 verifications = priority escalation</div>
+        </div>
+      </div>
+      <div class="flex items-start gap-4 bg-white rounded-2xl p-4 border border-gray-100 shadow-sm card-hover">
+        <div class="w-10 h-10 bg-purple-100 rounded-xl flex items-center justify-center flex-shrink-0">
+          <i class="ti ti-robot text-purple-600 text-lg"></i>
+        </div>
+        <div>
+          <div class="font-semibold text-sm">3. AI Routes & Follows Up</div>
+          <div class="text-gray-500 text-xs mt-1">Auto-assigned to the right department. AI escalates if ignored for 3 days</div>
+        </div>
+      </div>
+      <div class="flex items-start gap-4 bg-white rounded-2xl p-4 border border-gray-100 shadow-sm card-hover">
+        <div class="w-10 h-10 bg-yellow-100 rounded-xl flex items-center justify-center flex-shrink-0">
+          <i class="ti ti-check text-yellow-600 text-lg"></i>
+        </div>
+        <div>
+          <div class="font-semibold text-sm">4. Resolved & Rewarded</div>
+          <div class="text-gray-500 text-xs mt-1">Issue fixed, you earn points and badges. Community wins together</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RECENT ISSUES -->
+  <section class="px-4 pb-8 max-w-2xl mx-auto">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl font-bold text-gray-900">Recent Issues</h2>
+      <a href="map.html" class="text-green-600 text-sm font-medium">See all →</a>
+    </div>
+    <div id="recentIssues" class="space-y-3">
+      <!-- Skeleton placeholders -->
+      <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm animate-pulse">
+        <div class="flex gap-3">
+          <div class="w-14 h-14 bg-gray-200 rounded-xl flex-shrink-0"></div>
+          <div class="flex-1 space-y-2 pt-1">
+            <div class="h-3 bg-gray-200 rounded w-3/4"></div>
+            <div class="h-3 bg-gray-200 rounded w-1/2"></div>
+            <div class="h-3 bg-gray-200 rounded w-1/4"></div>
+          </div>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm animate-pulse">
+        <div class="flex gap-3">
+          <div class="w-14 h-14 bg-gray-200 rounded-xl flex-shrink-0"></div>
+          <div class="flex-1 space-y-2 pt-1">
+            <div class="h-3 bg-gray-200 rounded w-2/3"></div>
+            <div class="h-3 bg-gray-200 rounded w-1/2"></div>
+            <div class="h-3 bg-gray-200 rounded w-1/3"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOTTOM NAV (mobile) -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 flex justify-around items-center py-3 px-4 z-50 md:hidden">
+    <a href="index.html" class="flex flex-col items-center gap-0.5 text-green-600">
+      <i class="ti ti-home text-xl"></i>
+      <span class="text-xs font-medium">Home</span>
+    </a>
+    <a href="map.html" class="flex flex-col items-center gap-0.5 text-gray-400">
+      <i class="ti ti-map text-xl"></i>
+      <span class="text-xs">Map</span>
+    </a>
+    <a href="report.html" class="flex flex-col items-center gap-0.5 -mt-5">
+      <div class="w-12 h-12 bg-green-600 rounded-full flex items-center justify-center shadow-lg shadow-green-300">
+        <i class="ti ti-plus text-white text-xl"></i>
+      </div>
+    </a>
+    <a href="dashboard.html" class="flex flex-col items-center gap-0.5 text-gray-400">
+      <i class="ti ti-chart-bar text-xl"></i>
+      <span class="text-xs">Stats</span>
+    </a>
+    <a href="profile.html" class="flex flex-col items-center gap-0.5 text-gray-400">
+      <i class="ti ti-user text-xl"></i>
+      <span class="text-xs">Profile</span>
+    </a>
+  </nav>
+  <div class="h-20 md:hidden"></div>
+
+  <!-- FIREBASE + AUTH -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
+    import { getFirestore, collection, query, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCCwxMjiGmfSbcTbbOSK4cYfhxsMAd4PBI",
+      authDomain: "nagarfix-38aba.firebaseapp.com",
+      projectId: "nagarfix-38aba",
+      storageBucket: "nagarfix-38aba.firebasestorage.app",
+      messagingSenderId: "361272465639",
+      appId: "1:361272465639:web:21243dde4a27584e1b6a42"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    const db = getFirestore(app);
+
+    // Auth UI
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        document.getElementById('loginBtn').classList.add('hidden');
+        const ui = document.getElementById('userInfo');
+        ui.classList.remove('hidden');
+        ui.classList.add('flex');
+        document.getElementById('userPhoto').src = user.photoURL || '';
+        document.getElementById('userName').textContent = user.displayName?.split(' ')[0] || 'User';
+      } else {
+        document.getElementById('loginBtn').classList.remove('hidden');
+        document.getElementById('userInfo').classList.add('hidden');
+      }
+    });
+
+    window.signInWithGoogle = async () => {
+      try { await signInWithPopup(auth, provider); } catch(e) { console.error(e); }
+    };
+    window.logoutUser = async () => {
+      await signOut(auth);
+    };
+
+    // Load recent issues
+    async function loadRecentIssues() {
+      const container = document.getElementById('recentIssues');
+      try {
+        const q = query(collection(db, 'issues'), orderBy('reportedAt', 'desc'), limit(5));
+        const snap = await getDocs(q);
+        if (snap.empty) {
+          container.innerHTML = `
+            <div class="bg-white rounded-2xl p-8 border border-gray-100 text-center text-gray-400">
+              <i class="ti ti-mood-smile text-4xl mb-2 block text-green-300"></i>
+              <div class="text-sm font-medium">No issues yet in your area</div>
+              <div class="text-xs mt-1">Be the first to report one!</div>
+            </div>`;
+          return;
+        }
+        const statusClass = { reported:'badge-reported', verified:'badge-progress', in_progress:'badge-progress', resolved:'badge-resolved' };
+        const statusLabel = { reported:'Reported', verified:'Verified', in_progress:'In Progress', resolved:'Resolved' };
+        const categoryIcon = { pothole:'ti-road', garbage:'ti-trash', leakage:'ti-droplet', streetlight:'ti-bulb', other:'ti-alert-circle' };
+
+        container.innerHTML = snap.docs.map(doc => {
+          const d = doc.data();
+          const date = d.reportedAt?.toDate ? d.reportedAt.toDate().toLocaleDateString('en-IN',{day:'numeric',month:'short'}) : 'Recently';
+          const sc = statusClass[d.status] || 'badge-reported';
+          const sl = statusLabel[d.status] || 'Reported';
+          const icon = categoryIcon[d.category] || 'ti-alert-circle';
+          return `
+            <a href="issue.html?id=${doc.id}" class="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm card-hover flex gap-3 items-start">
+              <div class="w-14 h-14 bg-green-50 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden">
+                ${d.photoURL ? `<img src="${d.photoURL}" class="w-full h-full object-cover rounded-xl" alt="issue"/>` : `<i class="ti ${icon} text-green-500 text-xl"></i>`}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-semibold text-sm truncate">${d.title || 'Untitled Issue'}</div>
+                  <span class="text-xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0 ${sc}">${sl}</span>
+                </div>
+                <div class="text-gray-500 text-xs mt-1 truncate">📍 ${d.location?.address || 'Location unknown'}</div>
+                <div class="text-gray-400 text-xs mt-1">${date} · ${d.votes || 0} verified · ${d.severity || 'medium'} severity</div>
+              </div>
+            </a>`;
+        }).join('');
+      } catch(e) {
+        console.error(e);
+        container.innerHTML = `<div class="text-center text-gray-400 text-sm py-8">Could not load issues</div>`;
+      }
+    }
+    loadRecentIssues();
+  </script>
+</body>
+</html>
