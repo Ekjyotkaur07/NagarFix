@@ -1,0 +1,38 @@
+{
+  "name": "NagarFix — Fix Your City",
+  "short_name": "NagarFix",
+  "description": "AI-powered civic issue reporting platform for Indian cities",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#166534",
+  "categories": ["utilities", "social"],
+  "icons": [
+    {
+      "src": "assets/logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Report Issue",
+      "url": "/report.html",
+      "description": "Report a new civic issue"
+    },
+    {
+      "name": "Live Map",
+      "url": "/map.html",
+      "description": "View issues on map"
+    }
+  ]
+}

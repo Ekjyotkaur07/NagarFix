@@ -27,6 +27,10 @@
     .progress-bar { transition: width 1s ease; }
     @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
     .fade-up { animation: fadeUp 0.5s ease forwards; }
+    @media (min-width: 1024px) {
+      body { background: #f0fdf4 !important; }
+      .max-w-xl { background: #f9fafb; box-shadow: 0 0 60px rgba(0,0,0,0.04); padding-bottom: 2rem; }
+    }
   </style>
 </head>
 <body class="bg-gray-50 min-h-screen pb-28">
@@ -172,6 +176,15 @@
       </div>
     </div>
 
+    <!-- RESET MY DATA -->
+    <div class="max-w-xl mx-auto px-4 mt-4">
+      <button onclick="confirmResetData()"
+        class="w-full border border-red-200 text-red-500 hover:bg-red-50 rounded-2xl p-3.5 flex items-center justify-center gap-2 text-sm font-semibold transition-colors">
+        <i class="ti ti-trash"></i> Reset My Data
+      </button>
+      <p class="text-xs text-gray-400 text-center mt-2">Clears only your own reports, votes & points. Other citizens' data is untouched.</p>
+    </div>
+
   </div>
 
   <!-- BOTTOM NAV -->
@@ -190,7 +203,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
-    import { getFirestore, collection, getDocs, doc, getDoc, setDoc, updateDoc, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+    import { getFirestore, collection, getDocs, doc, getDoc, setDoc, updateDoc, query, where, orderBy, serverTimestamp, deleteDoc, writeBatch } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCCwxMjiGmfSbcTbbOSK4cYfhxsMAd4PBI",
@@ -420,6 +433,42 @@
     }
 
     // ── TABS ───────────────────────────────────────────────
+    // ── RESET MY DATA ──────────────────────────────────────
+    window.confirmResetData = () => {
+      if (!currentUser) return;
+      const ok = confirm('This will permanently delete all YOUR reported issues, votes, and reset your points to 0. Other citizens\' data stays untouched. Continue?');
+      if (ok) resetMyData();
+    };
+
+    async function resetMyData() {
+      try {
+        const uid = currentUser.uid;
+
+        // Delete my issues
+        const issuesSnap = await getDocs(query(collection(db, 'issues'), where('reportedBy', '==', uid)));
+        const batch1 = writeBatch(db);
+        issuesSnap.docs.forEach(d => batch1.delete(doc(db, 'issues', d.id)));
+        await batch1.commit();
+
+        // Delete my votes
+        const votesSnap = await getDocs(query(collection(db, 'votes'), where('userId', '==', uid)));
+        const batch2 = writeBatch(db);
+        votesSnap.docs.forEach(d => batch2.delete(doc(db, 'votes', d.id)));
+        await batch2.commit();
+
+        // Reset my user stats
+        await updateDoc(doc(db, 'users', uid), {
+          points: 0, reportsCount: 0, verificationsCount: 0, badges: []
+        });
+
+        alert(`Reset complete! Deleted ${issuesSnap.size} issues and ${votesSnap.size} votes.`);
+        location.reload();
+      } catch(e) {
+        console.error(e);
+        alert('Reset failed: ' + e.message);
+      }
+    }
+
     window.switchTab = (tab) => {
       ['badges','issues','leaderboard'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
