@@ -14,9 +14,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes"/>
   <style>
     * { font-family: 'Inter', sans-serif; }
-.hero-gradient {
-background: linear-gradient(135deg, #166534 0%, #15803d 60%, #16a34a 100%);
-}    .card-hover { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .hero-gradient { background: linear-gradient(135deg, #166534 0%, #15803d 60%, #16a34a 100%); }
+    .card-hover { transition: transform 0.2s ease, box-shadow 0.2s ease; }
     .card-hover:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,0.1); }
     .stat-card { background: rgba(255,255,255,0.12); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.2); }
     .badge-resolved { background: #dcfce7; color: #166534; }
@@ -29,6 +28,18 @@ background: linear-gradient(135deg, #166534 0%, #15803d 60%, #16a34a 100%);
     .fade-up { animation: fadeUp 0.6s ease forwards; }
     .fade-up-2 { animation: fadeUp 0.6s 0.15s ease both; }
     .fade-up-3 { animation: fadeUp 0.6s 0.3s ease both; }
+
+    /* ── HERO BLOB SHAPES ─────────────────────── */
+    @keyframes blobFloat {
+      0%, 100% { transform: translate(0,0) scale(1); }
+      33% { transform: translate(20px,-25px) scale(1.08); }
+      66% { transform: translate(-15px,15px) scale(0.95); }
+    }
+    .blob-shape { animation: blobFloat 8s ease-in-out infinite; filter: blur(2px); }
+
+    /* ── SCROLL REVEAL ────────────────────────── */
+    .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.7s ease, transform 0.7s ease; }
+    .reveal.in-view { opacity: 1; transform: translateY(0); }
   </style>
 </head>
 <body class="bg-gray-50 text-gray-900">
@@ -65,11 +76,12 @@ background: linear-gradient(135deg, #166534 0%, #15803d 60%, #16a34a 100%);
   </nav>
 
   <!-- HERO -->
-  <section class="hero-gradient text-white px-4 pt-14 pb-16 text-center relative overflow-hidden rounded-b-[2.5rem] shadow-2xl">
-    <div class="absolute inset-0 opacity-10">
-      <div class="absolute top-8 left-8 w-32 h-32 rounded-full bg-white"></div>
-      <div class="absolute bottom-4 right-12 w-20 h-20 rounded-full bg-white"></div>
-      <div class="absolute top-1/2 left-1/4 w-12 h-12 rounded-full bg-white"></div>
+  <section class="hero-gradient text-white px-4 pt-14 pb-24 text-center relative overflow-hidden rounded-b-[2.5rem] shadow-2xl">
+    <div class="absolute inset-0 opacity-20">
+      <div class="blob-shape absolute -top-10 -left-10 w-56 h-56 rounded-full bg-white" style="animation-delay:0s"></div>
+      <div class="blob-shape absolute bottom-0 -right-16 w-72 h-72 rounded-full bg-white" style="animation-delay:2s"></div>
+      <div class="blob-shape absolute top-1/3 left-1/4 w-24 h-24 rounded-full bg-white" style="animation-delay:4s"></div>
+      <div class="blob-shape absolute top-10 right-1/4 w-16 h-16 rounded-full bg-green-300" style="animation-delay:1s"></div>
     </div>
     <div class="relative max-w-2xl mx-auto">
       <div class="inline-flex items-center gap-2 bg-white/20 backdrop-blur px-3 py-1.5 rounded-full text-xs font-semibold mb-5 fade-up">
@@ -95,26 +107,26 @@ background: linear-gradient(135deg, #166534 0%, #15803d 60%, #16a34a 100%);
     </div>
 
     <!-- FLOATING STATS -->
-    <div class="relative max-w-3xl mx-auto mt-10 mb-8 grid grid-cols-3 gap-3">
+    <div class="relative max-w-3xl mx-auto mt-12 grid grid-cols-3 gap-3">
       <div class="stat-card rounded-2xl p-4 text-center float-anim" style="animation-delay:0s">
-        <div class="text-2xl font-extrabold">1.2k+</div>
+        <div class="text-2xl font-extrabold"><span class="count-up" data-target="1200" data-suffix="+">0</span></div>
         <div class="text-green-200 text-xs mt-1">Issues Reported</div>
       </div>
       <div class="stat-card rounded-2xl p-4 text-center float-anim" style="animation-delay:0.4s">
-        <div class="text-2xl font-extrabold">847</div>
+        <div class="text-2xl font-extrabold"><span class="count-up" data-target="847" data-suffix="">0</span></div>
         <div class="text-green-200 text-xs mt-1">Resolved</div>
       </div>
       <div class="stat-card rounded-2xl p-4 text-center float-anim" style="animation-delay:0.8s">
-        <div class="text-2xl font-extrabold">3.2 days</div>
+        <div class="text-2xl font-extrabold"><span class="count-up" data-target="3.2" data-decimal="1" data-suffix=" days">0</span></div>
         <div class="text-green-200 text-xs mt-1">Avg. Resolution</div>
       </div>
     </div>
   </section>
 
   <!-- ACTION CARDS -->
-  <section class="px-4 pt-5 max-w-2xl mx-auto relative" style="margin-top:-38px">
-<div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <a href="report.html" class="bg-white text-gray-800 rounded-2xl p-5 card-hover flex flex-col gap-3 shadow border border-gray-100">
+  <section class="px-4 pt-5 max-w-2xl mx-auto relative" style="margin-top:-28px">
+    <div class="grid grid-cols-2 gap-3">
+      <a href="report.html" class="bg-white text-gray-800 rounded-2xl p-5 card-hover flex flex-col gap-3 shadow border border-gray-100">
         <div class="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center">
           <i class="ti ti-clipboard-list text-xl text-green-600"></i>
         </div>
@@ -154,7 +166,7 @@ background: linear-gradient(135deg, #166534 0%, #15803d 60%, #16a34a 100%);
   </section>
 
   <!-- HOW IT WORKS -->
-  <section class="px-4 py-12 max-w-2xl mx-auto">
+  <section class="px-4 py-12 max-w-2xl mx-auto reveal">
     <h2 class="text-xl font-bold text-gray-900 mb-6">How NagarFix works</h2>
     <div class="space-y-4">
       <div class="flex items-start gap-4 bg-white rounded-2xl p-4 border border-gray-100 shadow-sm card-hover">
@@ -197,7 +209,7 @@ background: linear-gradient(135deg, #166534 0%, #15803d 60%, #16a34a 100%);
   </section>
 
   <!-- RECENT ISSUES -->
-  <section class="px-4 pb-8 max-w-2xl mx-auto">
+  <section class="px-4 pb-8 max-w-2xl mx-auto reveal">
     <div class="flex items-center justify-between mb-4">
       <h2 class="text-xl font-bold text-gray-900">Recent Issues</h2>
       <a href="map.html" class="text-green-600 text-sm font-medium">See all →</a>
@@ -352,6 +364,44 @@ background: linear-gradient(135deg, #166534 0%, #15803d 60%, #16a34a 100%);
       }
     }
     loadRecentIssues();
+
+    // ── COUNT-UP ANIMATION ─────────────────────────────────
+    function animateCountUp(el) {
+      const target = parseFloat(el.dataset.target);
+      const decimal = parseInt(el.dataset.decimal || '0');
+      const suffix = el.dataset.suffix || '';
+      const duration = 1500;
+      const start = performance.now();
+      function tick(now) {
+        const progress = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const value = target * eased;
+        el.textContent = (decimal ? value.toFixed(decimal) : Math.round(value)) + suffix;
+        if (progress < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    const countObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          document.querySelectorAll('.count-up').forEach(animateCountUp);
+          countObserver.disconnect();
+        }
+      });
+    }, { threshold: 0.3 });
+    document.querySelectorAll('.count-up')[0] && countObserver.observe(document.querySelectorAll('.count-up')[0].closest('section'));
+
+    // ── SCROLL REVEAL ──────────────────────────────────────
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in-view');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15 });
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
   </script>
   <script src="js/global.js"></script>
 </body>
