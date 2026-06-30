@@ -1,0 +1,193 @@
+/* ═══════════════════════════════════════════
+   NagarFix Global Styles
+   Link this in every HTML file:
+   <link rel="stylesheet" href="css/style.css"/>
+═══════════════════════════════════════════ */
+
+/* ── CSS VARIABLES ─────────────────────────── */
+:root {
+  --bg-primary: #f9fafb;
+  --bg-card: #ffffff;
+  --bg-card2: #f3f4f6;
+  --text-primary: #111827;
+  --text-secondary: #6b7280;
+  --text-muted: #9ca3af;
+  --border: #e5e7eb;
+  --green-primary: #16a34a;
+  --green-dark: #166534;
+  --green-light: #f0fdf4;
+  --shadow: 0 2px 12px rgba(0,0,0,0.06);
+  --nav-bg: #ffffff;
+  --input-bg: #f3f4f6;
+}
+
+/* ── DARK MODE VARIABLES ───────────────────── */
+[data-theme="dark"] {
+  --bg-primary: #0f172a;
+  --bg-card: #1e293b;
+  --bg-card2: #273549;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --border: #334155;
+  --green-primary: #22c55e;
+  --green-dark: #16a34a;
+  --green-light: #052e16;
+  --shadow: 0 2px 12px rgba(0,0,0,0.3);
+  --nav-bg: #1e293b;
+  --input-bg: #273549;
+}
+
+/* ── DARK MODE OVERRIDES ───────────────────── */
+[data-theme="dark"] body { background: var(--bg-primary) !important; color: var(--text-primary) !important; }
+
+/* Only override plain white/gray cards — NOT colored sections like hero-gradient */
+[data-theme="dark"] .bg-white:not(.hero-gradient *):not(button) { background: var(--bg-card) !important; }
+[data-theme="dark"] div.bg-white { background: var(--bg-card) !important; }
+[data-theme="dark"] nav.bg-white { background: var(--nav-bg) !important; }
+[data-theme="dark"] .bg-gray-50 { background: var(--bg-primary) !important; }
+[data-theme="dark"] .bg-gray-100:not(.hero-gradient *) { background: var(--bg-card2) !important; }
+
+[data-theme="dark"] .text-gray-900 { color: var(--text-primary) !important; }
+[data-theme="dark"] .text-gray-800 { color: var(--text-primary) !important; }
+[data-theme="dark"] .text-gray-700 { color: var(--text-secondary) !important; }
+[data-theme="dark"] .text-gray-600 { color: var(--text-secondary) !important; }
+[data-theme="dark"] .text-gray-500 { color: var(--text-muted) !important; }
+[data-theme="dark"] .text-gray-400 { color: var(--text-muted) !important; }
+[data-theme="dark"] .border-gray-100 { border-color: var(--border) !important; }
+[data-theme="dark"] .border-gray-200 { border-color: var(--border) !important; }
+
+[data-theme="dark"] input,
+[data-theme="dark"] textarea { background: var(--input-bg) !important; color: var(--text-primary) !important; border-color: var(--border) !important; }
+
+/* Keep hero-gradient and its children untouched in dark mode */
+[data-theme="dark"] .hero-gradient { background: linear-gradient(135deg, #166534 0%, #15803d 60%, #16a34a 100%) !important; }
+[data-theme="dark"] .hero-gradient * { color: inherit; }
+[data-theme="dark"] .hero-gradient .text-white { color: #ffffff !important; }
+[data-theme="dark"] .hero-gradient a.bg-white { background: #ffffff !important; color: #15803d !important; }
+[data-theme="dark"] .hero-gradient .stat-card { background: rgba(255,255,255,0.12) !important; }
+
+/* Keep all green/colored action buttons looking correct */
+[data-theme="dark"] .bg-green-600 { background: #16a34a !important; color: #fff !important; }
+[data-theme="dark"] .bg-green-50:not(.hero-gradient *) { background: #052e16 !important; }
+[data-theme="dark"] .bg-blue-50 { background: #0c1a2e !important; }
+[data-theme="dark"] .bg-purple-50 { background: #1a0f2e !important; }
+[data-theme="dark"] .bg-yellow-50 { background: #1a1500 !important; }
+
+/* ── BACK TO TOP ───────────────────────────── */
+#backToTop {
+  position: fixed;
+  bottom: 90px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  background: var(--green-primary);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: all 0.3s ease;
+  z-index: 998;
+  box-shadow: 0 4px 12px rgba(22,163,74,0.4);
+  border: none;
+}
+#backToTop.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+#backToTop:hover {
+  background: var(--green-dark);
+  transform: translateY(-2px);
+}
+
+/* ── DARK MODE TOGGLE ──────────────────────── */
+#darkToggle {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s;
+  border: none;
+  background: var(--bg-card2);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+#darkToggle:hover { background: var(--border); }
+
+/* ── SMOOTH TRANSITIONS ────────────────────── */
+*, *::before, *::after {
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.1s ease;
+}
+
+/* ── SCROLLBAR ─────────────────────────────── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+[data-theme="dark"] ::-webkit-scrollbar-thumb { background: #334155; }
+
+/* ── NOTIFICATION BADGE ────────────────────── */
+.notif-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  background: #ef4444;
+  color: white;
+  border-radius: 50%;
+  font-size: 9px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid white;
+}
+
+/* ── MAP LEGEND ────────────────────────────── */
+.map-legend {
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(10px);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+}
+[data-theme="dark"] .map-legend {
+  background: rgba(30,41,59,0.95);
+}
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  flex-shrink: 0;
+}
+
+/* ── PULSE ANIMATION FOR LIVE DATA ─────────── */
+@keyframes livePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+.live-dot {
+  width: 8px;
+  height: 8px;
+  background: #22c55e;
+  border-radius: 50%;
+  animation: livePulse 2s ease-in-out infinite;
+}
+
+/* ── CARD HOVER ────────────────────────────── */
+.card-hover {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.card-hover:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+}
