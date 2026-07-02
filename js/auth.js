@@ -30,6 +30,7 @@ async function createUserIfNotExists(user) {
       reportsCount: 0,
       verificationsCount: 0,
       locality: "",
+      role: "citizen", 
       createdAt: serverTimestamp()
     });
   }

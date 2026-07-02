@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Panel — NagarFix</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+  <link rel="stylesheet" href="css/style.css"/>
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    .card-shadow { box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+    .status-badge { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; }
+    .badge-reported { background:#fee2e2; color:#991b1b; }
+    .badge-verified { background:#dbeafe; color:#1e40af; }
+    .badge-progress { background:#fef9c3; color:#854d0e; }
+    .badge-resolved { background:#dcfce7; color:#166534; }
+    .badge-escalated { background:#ede9fe; color:#5b21b6; }
+    .severity-high { color:#ef4444; font-weight:600; }
+    .severity-medium { color:#f59e0b; font-weight:600; }
+    .severity-low { color:#22c55e; font-weight:600; }
+    .filter-btn { border: 1.5px solid #e5e7eb; transition: all 0.2s; }
+    .filter-btn.active { border-color:#7c3aed; background:#f5f3ff; color:#7c3aed; font-weight:600; }
+    .spinner { border:3px solid #f3f3f3; border-top:3px solid #7c3aed; border-radius:50%; width:18px; height:18px; animation:spin 0.8s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .admin-sidebar { background: linear-gradient(180deg, #1e1b4b 0%, #312e81 100%); }
+    tr:hover td { background: #f9fafb; }
+    [data-theme="dark"] tr:hover td { background: var(--bg-card2); }
+    .glow-purple { box-shadow: 0 0 0 3px rgba(124,58,237,0.15); }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+  <!-- AUTH GUARD -->
+  <div id="authGuard" class="fixed inset-0 bg-white flex items-center justify-center z-50">
+    <div class="text-center">
+      <div class="spinner mx-auto mb-3" style="border-top-color:#7c3aed;width:32px;height:32px;border-width:4px"></div>
+      <p class="text-sm text-gray-500">Verifying authority access...</p>
+    </div>
+  </div>
+
+  <!-- LAYOUT -->
+  <div class="flex min-h-screen">
+
+    <!-- SIDEBAR -->
+    <aside class="admin-sidebar w-56 flex-shrink-0 flex flex-col py-6 px-4 hidden md:flex">
+      <div class="flex items-center gap-2 mb-8 px-2">
+        <div class="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center">
+          <i class="ti ti-map-pin text-white text-base"></i>
+        </div>
+        <span class="font-bold text-white text-base">NagarFix</span>
+      </div>
+      <p class="text-purple-300 text-xs font-semibold uppercase tracking-wider px-2 mb-3">Admin</p>
+      <nav class="space-y-1 flex-1">
+        <a href="admin.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/15 text-white text-sm font-medium">
+          <i class="ti ti-layout-dashboard"></i> Dashboard
+        </a>
+        <a href="map.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-purple-200 hover:bg-white/10 text-sm transition-colors">
+          <i class="ti ti-map"></i> Live Map
+        </a>
+        <a href="dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-purple-200 hover:bg-white/10 text-sm transition-colors">
+          <i class="ti ti-chart-bar"></i> Analytics
+        </a>
+      </nav>
+      <div class="border-t border-white/10 pt-4 mt-4">
+        <div class="flex items-center gap-2 px-2 mb-3">
+          <img id="sidebarPhoto" src="" class="w-8 h-8 rounded-full border border-white/30" alt="admin"/>
+          <div>
+            <p id="sidebarName" class="text-xs font-semibold text-white truncate w-28"></p>
+            <p class="text-xs text-purple-300">Authority</p>
+          </div>
+        </div>
+        <button onclick="logoutAdmin()"
+          class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-purple-200 hover:bg-white/10 text-sm transition-colors">
+          <i class="ti ti-logout"></i> Logout
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col min-w-0">
+
+      <!-- TOP BAR -->
+      <div class="bg-white border-b border-gray-100 px-4 py-3 flex items-center gap-3 sticky top-0 z-30">
+        <div class="md:hidden w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
+          <i class="ti ti-map-pin text-purple-600"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-base text-gray-900">Issue Management</h1>
+          <p class="text-xs text-gray-400">Authority Admin Panel</p>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <button id="darkToggle" onclick="toggleDarkMode()" title="Toggle dark mode">
+            <i class="ti ti-moon" style="font-size:16px"></i>
+          </button>
+          <span class="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded-full font-semibold flex items-center gap-1">
+            <i class="ti ti-shield-check text-xs"></i> Authority
+          </span>
+        </div>
+      </div>
+
+      <div class="p-4 space-y-4 max-w-6xl mx-auto w-full">
+
+        <!-- STAT CARDS -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div class="bg-white rounded-2xl p-4 card-shadow">
+            <div class="text-2xl font-extrabold text-gray-900" id="adminTotal">—</div>
+            <div class="text-xs text-gray-400 mt-0.5">Total Issues</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 card-shadow">
+            <div class="text-2xl font-extrabold text-red-500" id="adminOpen">—</div>
+            <div class="text-xs text-gray-400 mt-0.5">Needs Action</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 card-shadow">
+            <div class="text-2xl font-extrabold text-purple-600" id="adminEscalated">—</div>
+            <div class="text-xs text-gray-400 mt-0.5">Escalated</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 card-shadow">
+            <div class="text-2xl font-extrabold text-green-600" id="adminResolved">—</div>
+            <div class="text-xs text-gray-400 mt-0.5">Resolved</div>
+          </div>
+        </div>
+
+        <!-- FILTERS + SEARCH -->
+        <div class="bg-white rounded-2xl p-4 card-shadow">
+          <div class="flex flex-col sm:flex-row gap-3">
+            <!-- Search -->
+            <div class="relative flex-1">
+              <i class="ti ti-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+              <input type="text" id="searchInput" placeholder="Search by title, area, department..."
+                class="w-full bg-gray-50 border border-gray-200 rounded-xl pl-8 pr-3 py-2.5 text-sm outline-none focus:border-purple-400"
+                oninput="filterIssues()"/>
+            </div>
+            <!-- Refresh -->
+            <button onclick="loadIssues()"
+              class="px-4 py-2.5 bg-purple-600 text-white rounded-xl text-sm font-semibold flex items-center gap-2 hover:bg-purple-700 transition-colors">
+              <i class="ti ti-refresh"></i> Refresh
+            </button>
+          </div>
+
+          <!-- Status filters -->
+          <div class="flex gap-2 mt-3 flex-wrap">
+            <button onclick="setFilter('all')" class="filter-btn active text-xs px-3 py-1.5 rounded-full" data-filter="all">All</button>
+            <button onclick="setFilter('reported')" class="filter-btn text-xs px-3 py-1.5 rounded-full" data-filter="reported">🔴 Reported</button>
+            <button onclick="setFilter('verified')" class="filter-btn text-xs px-3 py-1.5 rounded-full" data-filter="verified">🔵 Verified</button>
+            <button onclick="setFilter('in_progress')" class="filter-btn text-xs px-3 py-1.5 rounded-full" data-filter="in_progress">🟡 In Progress</button>
+            <button onclick="setFilter('resolved')" class="filter-btn text-xs px-3 py-1.5 rounded-full" data-filter="resolved">🟢 Resolved</button>
+            <button onclick="setFilter('escalated')" class="filter-btn text-xs px-3 py-1.5 rounded-full" data-filter="escalated">🚨 Escalated</button>
+          </div>
+
+          <!-- Dept filter -->
+          <div class="flex gap-2 mt-2 flex-wrap">
+            <button onclick="setDeptFilter('all')" class="filter-btn active text-xs px-3 py-1.5 rounded-full" data-dept="all">All Depts</button>
+            <button onclick="setDeptFilter('PWD')" class="filter-btn text-xs px-3 py-1.5 rounded-full" data-dept="PWD">PWD</button>
+            <button onclick="setDeptFilter('Sanitation')" class="filter-btn text-xs px-3 py-1.5 rounded-full" data-dept="Sanitation">Sanitation</button>
+            <button onclick="setDeptFilter('Water Department')" class="filter-btn text-xs px-3 py-1.5 rounded-full" data-dept="Water Department">Water Dept</button>
+            <button onclick="setDeptFilter('Electricity Board')" class="filter-btn text-xs px-3 py-1.5 rounded-full" data-dept="Electricity Board">Electricity</button>
+            <button onclick="setDeptFilter('Municipal Corporation')" class="filter-btn text-xs px-3 py-1.5 rounded-full" data-dept="Municipal Corporation">Municipal</button>
+          </div>
+        </div>
+
+        <!-- ISSUES TABLE -->
+        <div class="bg-white rounded-2xl card-shadow overflow-hidden">
+          <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+            <p class="text-sm font-semibold text-gray-800">Issues <span id="issueCount" class="text-gray-400 font-normal text-xs ml-1"></span></p>
+            <div id="tableLoading" class="spinner hidden"></div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="bg-gray-50 text-left">
+                  <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Issue</th>
+                  <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden sm:table-cell">Location</th>
+                  <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                  <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden md:table-cell">Severity</th>
+                  <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden md:table-cell">Department</th>
+                  <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden lg:table-cell">Reported</th>
+                  <th class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="issuesTableBody">
+                <tr>
+                  <td colspan="7" class="text-center py-12 text-gray-400">
+                    <div class="spinner mx-auto mb-3" style="border-top-color:#7c3aed"></div>
+                    <p class="text-sm">Loading issues...</p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- STATUS UPDATE MODAL -->
+  <div id="statusModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-4">
+    <div class="bg-white rounded-3xl p-6 w-full max-w-sm">
+      <h3 class="font-bold text-gray-900 mb-1">Update Issue Status</h3>
+      <p id="modalIssueName" class="text-xs text-gray-400 mb-4 truncate"></p>
+
+      <div class="space-y-2 mb-4">
+        <button onclick="updateIssueStatus('verified')" class="w-full text-left px-4 py-3 rounded-xl bg-blue-50 border border-blue-100 text-sm font-medium text-blue-700 hover:bg-blue-100 transition-colors flex items-center gap-3">
+          <i class="ti ti-users text-blue-500"></i> Mark as Verified
+        </button>
+        <button onclick="updateIssueStatus('in_progress')" class="w-full text-left px-4 py-3 rounded-xl bg-yellow-50 border border-yellow-100 text-sm font-medium text-yellow-700 hover:bg-yellow-100 transition-colors flex items-center gap-3">
+          <i class="ti ti-tool text-yellow-500"></i> Mark as In Progress
+        </button>
+        <button onclick="updateIssueStatus('resolved')" class="w-full text-left px-4 py-3 rounded-xl bg-green-50 border border-green-100 text-sm font-medium text-green-700 hover:bg-green-100 transition-colors flex items-center gap-3">
+          <i class="ti ti-check text-green-500"></i> Mark as Resolved ✅
+        </button>
+      </div>
+
+      <button onclick="closeModal()" class="w-full bg-gray-100 text-gray-600 py-2.5 rounded-xl text-sm font-semibold">Cancel</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+    import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
+    import { getFirestore, collection, getDocs, doc, getDoc, updateDoc, serverTimestamp, orderBy, query } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCCwxMjiGmfSbcTbbOSK4cYfhxsMAd4PBI",
+      authDomain: "nagarfix-38aba.firebaseapp.com",
+      projectId: "nagarfix-38aba",
+      storageBucket: "nagarfix-38aba.firebasestorage.app",
+      messagingSenderId: "361272465639",
+      appId: "1:361272465639:web:21243dde4a27584e1b6a42"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let allIssues = [];
+    let currentFilter = 'all';
+    let currentDeptFilter = 'all';
+    let selectedIssueId = null;
+
+    // ── AUTH GUARD ──────────────────────────────────────────
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        window.location.href = 'login.html';
+        return;
+      }
+      const snap = await getDoc(doc(db, 'users', user.uid));
+      const role = snap.data()?.role;
+      if (role !== 'authority') {
+        window.location.href = 'index.html';
+        return;
+      }
+      document.getElementById('authGuard').classList.add('hidden');
+      document.getElementById('sidebarName').textContent = user.displayName || 'Admin';
+      document.getElementById('sidebarPhoto').src = user.photoURL || '';
+      loadIssues();
+    });
+
+    // ── LOAD ISSUES ─────────────────────────────────────────
+    window.loadIssues = async () => {
+      document.getElementById('tableLoading').classList.remove('hidden');
+      try {
+        const snap = await getDocs(query(collection(db, 'issues'), orderBy('reportedAt', 'desc')));
+        allIssues = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderStats();
+        renderTable();
+      } catch(e) {
+        console.error(e);
+        // Try without orderBy if index missing
+        const snap = await getDocs(collection(db, 'issues'));
+        allIssues = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderStats();
+        renderTable();
+      } finally {
+        document.getElementById('tableLoading').classList.add('hidden');
+      }
+    };
+
+    // ── STATS ────────────────────────────────────────────────
+    function renderStats() {
+      document.getElementById('adminTotal').textContent = allIssues.length;
+      document.getElementById('adminOpen').textContent = allIssues.filter(i => !['resolved'].includes(i.status)).length;
+      document.getElementById('adminEscalated').textContent = allIssues.filter(i => i.escalated).length;
+      document.getElementById('adminResolved').textContent = allIssues.filter(i => i.status === 'resolved').length;
+    }
+
+    // ── RENDER TABLE ─────────────────────────────────────────
+    function renderTable() {
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      let filtered = allIssues;
+
+      if (currentFilter === 'escalated') {
+        filtered = filtered.filter(i => i.escalated);
+      } else if (currentFilter !== 'all') {
+        filtered = filtered.filter(i => i.status === currentFilter);
+      }
+      if (currentDeptFilter !== 'all') {
+        filtered = filtered.filter(i => i.department === currentDeptFilter);
+      }
+      if (search) {
+        filtered = filtered.filter(i =>
+          (i.title||'').toLowerCase().includes(search) ||
+          (i.location?.address||'').toLowerCase().includes(search) ||
+          (i.department||'').toLowerCase().includes(search) ||
+          (i.category||'').toLowerCase().includes(search)
+        );
+      }
+
+      document.getElementById('issueCount').textContent = `(${filtered.length} issues)`;
+
+      if (!filtered.length) {
+        document.getElementById('issuesTableBody').innerHTML = `
+          <tr><td colspan="7" class="text-center py-12 text-gray-400">
+            <i class="ti ti-mood-smile text-4xl block mb-2 text-gray-300"></i>
+            <p class="text-sm">No issues match this filter</p>
+          </td></tr>`;
+        return;
+      }
+
+      const bConfig = {
+        reported: ['badge-reported','Reported'],
+        verified: ['badge-verified','Verified'],
+        in_progress: ['badge-progress','In Progress'],
+        resolved: ['badge-resolved','Resolved']
+      };
+      const categoryIcon = { pothole:'ti-road', garbage:'ti-trash', leakage:'ti-droplet', streetlight:'ti-bulb', sewage:'ti-ripple', other:'ti-alert-circle' };
+
+      document.getElementById('issuesTableBody').innerHTML = filtered.map(issue => {
+        const [bc, bl] = bConfig[issue.status] || ['badge-reported','Reported'];
+        const date = issue.reportedAt?.toDate ? issue.reportedAt.toDate().toLocaleDateString('en-IN', {day:'numeric',month:'short'}) : '—';
+        const icon = categoryIcon[issue.category] || 'ti-alert-circle';
+        const sevClass = `severity-${issue.severity || 'medium'}`;
+        const escalatedBadge = issue.escalated ? '<span class="ml-1 text-xs bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded-full">🚨</span>' : '';
+        const daysSince = issue.reportedAt?.toDate ? Math.floor((Date.now() - issue.reportedAt.toDate()) / 86400000) : 0;
+        const staleBadge = daysSince >= 3 && issue.status !== 'resolved' ? `<span class="text-xs text-red-500 font-medium">${daysSince}d old</span>` : '';
+
+        return `
+          <tr class="border-t border-gray-50 cursor-pointer" onclick="openIssueDetail('${issue.id}')">
+            <td class="px-4 py-3">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden">
+                  ${issue.photoURL
+                    ? `<img src="${issue.photoURL}" class="w-full h-full object-cover rounded-lg" alt=""/>`
+                    : `<i class="ti ${icon} text-gray-400 text-sm"></i>`}
+                </div>
+                <div>
+                  <p class="font-medium text-gray-800 text-sm">${issue.title || 'Untitled'}${escalatedBadge}</p>
+                  <p class="text-xs text-gray-400 capitalize">${issue.category || '—'} · ${issue.votes || 0} votes</p>
+                </div>
+              </div>
+            </td>
+            <td class="px-4 py-3 hidden sm:table-cell">
+              <p class="text-xs text-gray-500 max-w-32 truncate">${issue.location?.address || 'Unknown'}</p>
+            </td>
+            <td class="px-4 py-3">
+              <div class="flex flex-col gap-1">
+                <span class="status-badge ${bc}">${bl}</span>
+                ${staleBadge}
+              </div>
+            </td>
+            <td class="px-4 py-3 hidden md:table-cell">
+              <span class="${sevClass} capitalize text-xs">${issue.severity || '—'}</span>
+            </td>
+            <td class="px-4 py-3 hidden md:table-cell">
+              <span class="text-xs text-gray-600">${issue.department || '—'}</span>
+            </td>
+            <td class="px-4 py-3 hidden lg:table-cell">
+              <span class="text-xs text-gray-400">${date}</span>
+            </td>
+            <td class="px-4 py-3" onclick="event.stopPropagation()">
+              <button onclick="openStatusModal('${issue.id}', '${(issue.title||'').replace(/'/g,"\\'")}', event)"
+                class="text-xs bg-purple-600 text-white px-3 py-1.5 rounded-lg font-semibold hover:bg-purple-700 transition-colors flex items-center gap-1 whitespace-nowrap">
+                <i class="ti ti-edit text-xs"></i> Update
+              </button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    window.filterIssues = renderTable;
+
+    window.setFilter = (f) => {
+      currentFilter = f;
+      document.querySelectorAll('[data-filter]').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+      renderTable();
+    };
+
+    window.setDeptFilter = (d) => {
+      currentDeptFilter = d;
+      document.querySelectorAll('[data-dept]').forEach(b => b.classList.toggle('active', b.dataset.dept === d));
+      renderTable();
+    };
+
+    // ── STATUS MODAL ─────────────────────────────────────────
+    window.openStatusModal = (id, title, e) => {
+      e?.stopPropagation();
+      selectedIssueId = id;
+      document.getElementById('modalIssueName').textContent = title;
+      document.getElementById('statusModal').classList.remove('hidden');
+    };
+
+    window.closeModal = () => {
+      document.getElementById('statusModal').classList.add('hidden');
+      selectedIssueId = null;
+    };
+
+    window.updateIssueStatus = async (newStatus) => {
+      if (!selectedIssueId) return;
+      try {
+        const updateData = { status: newStatus, lastChecked: serverTimestamp() };
+        if (newStatus === 'resolved') updateData.resolvedAt = serverTimestamp();
+        await updateDoc(doc(db, 'issues', selectedIssueId), updateData);
+        closeModal();
+        await loadIssues();
+      } catch(e) { console.error(e); alert('Update failed: ' + e.message); }
+    };
+
+    window.openIssueDetail = (id) => {
+      window.open(`issue.html?id=${id}`, '_blank');
+    };
+
+    // ── LOGOUT ───────────────────────────────────────────────
+    window.logoutAdmin = async () => {
+      await signOut(auth);
+      window.location.href = 'login.html';
+    };
+  </script>
+  <script src="js/global.js"></script>
+</body>
+</html>

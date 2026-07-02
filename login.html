@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login — NagarFix</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+  <link rel="stylesheet" href="css/style.css"/>
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    .hero-gradient { background: linear-gradient(135deg, #166534 0%, #15803d 60%, #16a34a 100%); }
+    .role-card { border: 2px solid #e5e7eb; transition: all 0.2s; cursor: pointer; }
+    .role-card:hover { border-color: #16a34a; background: #f0fdf4; transform: translateY(-2px); }
+    .role-card.selected { border-color: #16a34a; background: #f0fdf4; }
+    .role-card.selected-authority { border-color: #7c3aed; background: #f5f3ff; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+    .fade-up { animation: fadeUp 0.5s ease forwards; }
+    .blob { position: absolute; border-radius: 50%; background: rgba(255,255,255,0.1); animation: blobFloat 8s ease-in-out infinite; }
+    @keyframes blobFloat { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(15px,-20px) scale(1.05); } }
+    .spinner { border:3px solid #f3f3f3; border-top:3px solid #16a34a; border-radius:50%; width:20px; height:20px; animation:spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="min-h-screen bg-gray-50 flex flex-col">
+
+  <!-- HERO TOP -->
+  <div class="hero-gradient text-white px-6 pt-16 pb-20 text-center relative overflow-hidden flex-shrink-0">
+    <div class="blob w-40 h-40 -top-10 -left-10" style="animation-delay:0s"></div>
+    <div class="blob w-28 h-28 bottom-0 right-4" style="animation-delay:3s"></div>
+    <div class="relative">
+      <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-4 backdrop-blur">
+        <i class="ti ti-map-pin text-white text-3xl"></i>
+      </div>
+      <h1 class="text-3xl font-extrabold mb-1">NagarFix</h1>
+      <p class="text-green-200 text-sm">Your City. Your Voice. Fixed.</p>
+    </div>
+  </div>
+
+  <!-- LOGIN CARD -->
+  <div class="flex-1 flex items-start justify-center px-4 -mt-8 pb-8">
+    <div class="bg-white rounded-3xl shadow-xl w-full max-w-sm p-6 fade-up">
+
+      <!-- STEP 1: Choose role -->
+      <div id="step1">
+        <h2 class="text-lg font-bold text-gray-900 mb-1 text-center">Welcome back</h2>
+        <p class="text-xs text-gray-400 text-center mb-5">Choose how you want to sign in</p>
+
+        <div class="space-y-3 mb-5">
+          <button onclick="selectRole('citizen')" id="citizenCard"
+            class="role-card w-full rounded-2xl p-4 flex items-center gap-4 text-left">
+            <div class="w-11 h-11 bg-green-100 rounded-xl flex items-center justify-center flex-shrink-0">
+              <i class="ti ti-user text-green-600 text-xl"></i>
+            </div>
+            <div>
+              <div class="font-semibold text-sm text-gray-800">Citizen</div>
+              <div class="text-xs text-gray-400 mt-0.5">Report issues, verify & earn points</div>
+            </div>
+            <i class="ti ti-chevron-right text-gray-300 ml-auto"></i>
+          </button>
+
+          <button onclick="selectRole('authority')" id="authorityCard"
+            class="role-card w-full rounded-2xl p-4 flex items-center gap-4 text-left">
+            <div class="w-11 h-11 bg-purple-100 rounded-xl flex items-center justify-center flex-shrink-0">
+              <i class="ti ti-building-community text-purple-600 text-xl"></i>
+            </div>
+            <div>
+              <div class="font-semibold text-sm text-gray-800">Authority</div>
+              <div class="text-xs text-gray-400 mt-0.5">Government / Department officer</div>
+            </div>
+            <i class="ti ti-chevron-right text-gray-300 ml-auto"></i>
+          </button>
+        </div>
+
+        <button onclick="proceedToLogin()" id="continueBtn"
+          class="w-full bg-green-600 text-white font-bold py-3.5 rounded-2xl text-sm opacity-40 cursor-not-allowed transition-all"
+          disabled>
+          Continue
+        </button>
+      </div>
+
+      <!-- STEP 2: Authority code (shown only for authority) -->
+      <div id="step2" class="hidden">
+        <button onclick="backToStep1()" class="flex items-center gap-1.5 text-xs text-gray-400 mb-4 hover:text-gray-600 transition-colors">
+          <i class="ti ti-arrow-left"></i> Back
+        </button>
+        <div class="w-14 h-14 bg-purple-100 rounded-2xl flex items-center justify-center mx-auto mb-3">
+          <i class="ti ti-shield-check text-purple-600 text-2xl"></i>
+        </div>
+        <h2 class="text-lg font-bold text-gray-900 mb-1 text-center">Authority Access</h2>
+        <p class="text-xs text-gray-400 text-center mb-5">Enter your department secret code to continue</p>
+
+        <div class="mb-4">
+          <input type="password" id="authorityCode" placeholder="Enter secret code"
+            class="w-full border-2 border-gray-200 focus:border-purple-500 rounded-xl px-4 py-3 text-sm outline-none transition-all text-center tracking-widest font-mono"
+            oninput="clearCodeError()"/>
+          <p id="codeError" class="text-xs text-red-500 text-center mt-2 hidden">Incorrect code. Try again.</p>
+        </div>
+
+        <button onclick="verifyAuthorityCode()" id="verifyBtn"
+          class="w-full py-3.5 rounded-2xl text-sm font-bold transition-all flex items-center justify-center gap-2"
+          style="background:#7c3aed;color:white">
+          <i class="ti ti-shield-lock"></i> Verify & Continue
+        </button>
+      </div>
+
+      <!-- STEP 3: Google Sign In -->
+      <div id="step3" class="hidden">
+        <button onclick="backToStep1()" class="flex items-center gap-1.5 text-xs text-gray-400 mb-4 hover:text-gray-600 transition-colors">
+          <i class="ti ti-arrow-left"></i> Back
+        </button>
+        <div id="step3Icon" class="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-3">
+          <i id="step3IconEl" class="text-2xl"></i>
+        </div>
+        <h2 class="text-lg font-bold text-gray-900 mb-1 text-center" id="step3Title"></h2>
+        <p class="text-xs text-gray-400 text-center mb-5" id="step3Subtitle"></p>
+
+        <button onclick="signInWithGoogle()" id="googleBtn"
+          class="w-full border-2 border-gray-200 hover:border-gray-300 bg-white text-gray-700 font-semibold py-3.5 rounded-2xl text-sm flex items-center justify-center gap-3 transition-all hover:shadow-md">
+          <svg width="18" height="18" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          Sign in with Google
+        </button>
+
+        <p class="text-xs text-gray-400 text-center mt-4" id="step3Note"></p>
+      </div>
+
+      <!-- LOADING STATE -->
+      <div id="loadingState" class="hidden text-center py-4">
+        <div class="spinner mx-auto mb-3"></div>
+        <p class="text-sm text-gray-500 font-medium" id="loadingText">Signing in...</p>
+      </div>
+
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCCwxMjiGmfSbcTbbOSK4cYfhxsMAd4PBI",
+      authDomain: "nagarfix-38aba.firebaseapp.com",
+      projectId: "nagarfix-38aba",
+      storageBucket: "nagarfix-38aba.firebasestorage.app",
+      messagingSenderId: "361272465639",
+      appId: "1:361272465639:web:21243dde4a27584e1b6a42"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    const db = getFirestore(app);
+
+    const AUTHORITY_CODE = "NAGARFIX-ADMIN-2025"; // 🔑 Change this to your secret code
+
+    let selectedRole = null;
+    let authorityVerified = false;
+
+   // ── If already logged in redirect ──────────────────────
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    // Only auto-redirect if user didn't explicitly navigate to login
+    const cameFromLogout = sessionStorage.getItem('nagarfix-logout');
+    if (cameFromLogout) {
+      sessionStorage.removeItem('nagarfix-logout');
+      return; // Stay on login page so they can choose role
+    }
+    const snap = await getDoc(doc(db, 'users', user.uid));
+    const role = snap.data()?.role || 'citizen';
+    window.location.href = role === 'authority' ? 'admin.html' : 'index.html';
+  }
+});
+
+    // ── ROLE SELECTION ──────────────────────────────────────
+    window.selectRole = (role) => {
+      selectedRole = role;
+      document.getElementById('citizenCard').classList.remove('selected', 'selected-authority');
+      document.getElementById('authorityCard').classList.remove('selected', 'selected-authority');
+
+      if (role === 'citizen') {
+        document.getElementById('citizenCard').classList.add('selected');
+      } else {
+        document.getElementById('authorityCard').classList.add('selected-authority');
+      }
+
+      const btn = document.getElementById('continueBtn');
+      btn.disabled = false;
+      btn.classList.remove('opacity-40', 'cursor-not-allowed');
+      btn.style.background = role === 'authority' ? '#7c3aed' : '';
+      btn.className = btn.className.replace('bg-green-600', role === 'authority' ? '' : 'bg-green-600');
+      if (role === 'authority') btn.style.background = '#7c3aed';
+      else { btn.style.background = ''; btn.classList.add('bg-green-600'); }
+    };
+
+    window.proceedToLogin = () => {
+      if (!selectedRole) return;
+      if (selectedRole === 'authority') {
+        showStep(2);
+      } else {
+        showStep3Citizen();
+      }
+    };
+
+    window.backToStep1 = () => showStep(1);
+
+    window.clearCodeError = () => {
+      document.getElementById('codeError').classList.add('hidden');
+    };
+
+    window.verifyAuthorityCode = () => {
+      const code = document.getElementById('authorityCode').value.trim();
+      if (code === AUTHORITY_CODE) {
+        authorityVerified = true;
+        showStep3Authority();
+      } else {
+        document.getElementById('codeError').classList.remove('hidden');
+        document.getElementById('authorityCode').style.borderColor = '#ef4444';
+        setTimeout(() => { document.getElementById('authorityCode').style.borderColor = ''; }, 2000);
+      }
+    };
+
+    // ── STEP 3 SETUP ────────────────────────────────────────
+    function showStep3Citizen() {
+      document.getElementById('step3Icon').className = 'w-14 h-14 bg-green-100 rounded-2xl flex items-center justify-center mx-auto mb-3';
+      document.getElementById('step3IconEl').className = 'ti ti-user text-green-600 text-2xl';
+      document.getElementById('step3Title').textContent = 'Citizen Sign In';
+      document.getElementById('step3Subtitle').textContent = 'Sign in to report, verify and track issues';
+      document.getElementById('step3Note').textContent = 'You can report issues, verify others, and earn community points.';
+      document.getElementById('googleBtn').style.borderColor = '#16a34a';
+      showStep(3);
+    }
+
+    function showStep3Authority() {
+      document.getElementById('step3Icon').className = 'w-14 h-14 bg-purple-100 rounded-2xl flex items-center justify-center mx-auto mb-3';
+      document.getElementById('step3IconEl').className = 'ti ti-shield-check text-purple-600 text-2xl';
+      document.getElementById('step3Title').textContent = 'Authority Sign In';
+      document.getElementById('step3Subtitle').textContent = 'Code verified ✅ Sign in with your official Google account';
+      document.getElementById('step3Note').textContent = 'You will have access to the admin panel to manage and resolve issues.';
+      document.getElementById('googleBtn').style.borderColor = '#7c3aed';
+      showStep(3);
+    }
+
+    function showStep(n) {
+      ['step1','step2','step3','loadingState'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(`step${n}`).classList.remove('hidden');
+    }
+
+    // ── GOOGLE SIGN IN ──────────────────────────────────────
+    window.signInWithGoogle = async () => {
+      showStep('loading');
+      document.getElementById('loadingState').classList.remove('hidden');
+      document.getElementById('step3').classList.add('hidden');
+      document.getElementById('loadingText').textContent = selectedRole === 'authority' ? 'Verifying authority access...' : 'Signing in...';
+
+      try {
+        const result = await signInWithPopup(auth, provider);
+        const user = result.user;
+
+        const userRef = doc(db, 'users', user.uid);
+        const userSnap = await getDoc(userRef);
+
+        if (!userSnap.exists()) {
+          await setDoc(userRef, {
+            name: user.displayName,
+            email: user.email,
+            photoURL: user.photoURL,
+            points: 0,
+            badges: [],
+            reportsCount: 0,
+            verificationsCount: 0,
+            locality: '',
+            role: selectedRole === 'authority' && authorityVerified ? 'authority' : 'citizen',
+            createdAt: serverTimestamp()
+          });
+        } else {
+          // Update role if authority verified
+          if (selectedRole === 'authority' && authorityVerified) {
+            await updateDoc(userRef, { role: 'authority' });
+          }
+        }
+
+        document.getElementById('loadingText').textContent = 'Redirecting...';
+        const finalRole = (selectedRole === 'authority' && authorityVerified) ? 'authority' : 'citizen';
+        setTimeout(() => {
+          window.location.href = finalRole === 'authority' ? 'admin.html' : 'index.html';
+        }, 600);
+
+      } catch(e) {
+        console.error(e);
+        showStep(3);
+        alert('Sign in failed: ' + e.message);
+      }
+    };
+  </script>
+  <script src="js/global.js"></script>
+</body>
+</html>
