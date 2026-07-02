@@ -22,6 +22,7 @@
     .timeline-line-pending { background:#e5e7eb; }
     .spinner { border:3px solid #f3f3f3; border-top:3px solid #16a34a; border-radius:50%; width:18px; height:18px; animation:spin 0.8s linear infinite; }
     @keyframes spin { to { transform:rotate(360deg); } }
+    @keyframes timelinePulse { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(2.2); opacity: 0; } }
     .escalated-banner { background:linear-gradient(135deg,#fef3c7,#fde68a); border:1px solid #f59e0b; }
     @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
     .fade-up { animation: fadeUp 0.4s ease forwards; }
@@ -142,6 +143,7 @@
         <div class="relative">
           <!-- Vertical line -->
           <div class="absolute left-3.5 top-4 bottom-4 w-0.5 bg-gray-200" id="timelineLine"></div>
+          <div class="absolute left-3.5 top-4 w-0.5 bg-green-500 transition-all duration-1000 ease-out" id="timelineLineFill" style="height:0%"></div>
 
           <div class="space-y-4" id="timelineSteps">
             <!-- Steps rendered by JS -->
@@ -256,7 +258,7 @@
       appId: "1:361272465639:web:21243dde4a27584e1b6a42"
     };
 
-      const GEMINI_KEY = "AQ.Ab8RN6KDKQgWmH7RTqXCPGWG-vYq3KUmuYbS1y3ccz7VehgYbA"; 
+    const GEMINI_KEY =  "AQ.Ab8RN6KDKQgWmH7RTqXCPGWG-vYq3KUmuYbS1y3ccz7VehgYbA"; 
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -464,18 +466,26 @@
       const order = ['reported','verified','in_progress','resolved'];
       const currentIdx = order.indexOf(status);
 
+      const fillPct = currentIdx >= 0 ? (currentIdx / (steps.length - 1)) * 100 : 0;
+      setTimeout(() => {
+        document.getElementById('timelineLineFill').style.height = `${fillPct}%`;
+      }, 200);
+
       document.getElementById('timelineSteps').innerHTML = steps.map((step, i) => {
         const done = i <= currentIdx;
         const active = i === currentIdx;
+        const isLast = i === steps.length - 1;
+        const pulseRing = active && !isLast ? `<span class="absolute inset-0 rounded-full bg-green-500 opacity-60" style="animation:timelinePulse 1.6s ease-out infinite"></span>` : '';
         return `
           <div class="flex items-start gap-3 relative">
-            <div class="w-7 h-7 rounded-full border-2 flex items-center justify-center flex-shrink-0 z-10 ${done ? 'bg-green-600 border-green-600' : 'bg-white border-gray-200'}">
-              <i class="ti ${step.icon} text-xs ${done ? 'text-white' : 'text-gray-400'}"></i>
+            <div class="relative w-7 h-7 rounded-full border-2 flex items-center justify-center flex-shrink-0 z-10 ${done ? 'bg-green-600 border-green-600' : 'bg-white border-gray-200'}">
+              ${pulseRing}
+              <i class="ti ${step.icon} text-xs relative z-10 ${done ? 'text-white' : 'text-gray-400'}"></i>
             </div>
             <div class="flex-1 pb-4">
               <div class="flex items-center gap-2">
                 <p class="text-sm font-semibold ${done ? 'text-gray-900' : 'text-gray-400'}">${step.label}</p>
-                ${active ? '<span class="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">Current</span>' : ''}
+                ${active ? '<span class="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium flex items-center gap-1"><span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>Live</span>' : ''}
               </div>
               <p class="text-xs ${done ? 'text-gray-500' : 'text-gray-300'} mt-0.5">${step.desc}</p>
             </div>
