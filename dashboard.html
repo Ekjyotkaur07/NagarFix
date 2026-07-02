@@ -4,6 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Dashboard — NagarFix</title>
+  <link rel="stylesheet" href="css/style.css"/>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
@@ -50,6 +51,9 @@
     .sparkle { position: absolute; pointer-events: none; }
     @keyframes sparkleFloat { 0% { opacity:0; transform: translateY(0) scale(0.5); } 50% { opacity:1; } 100% { opacity:0; transform: translateY(-12px) scale(1); } }
     .sparkle-anim { animation: sparkleFloat 2.5s ease-in-out infinite; }
+      body { background: #f0fdf4 !important; }
+      .max-w-xl { background: #f9fafb; min-height: 100vh; box-shadow: 0 0 60px rgba(0,0,0,0.04); padding-bottom: 2rem; }
+    }
   </style>
 </head>
 <body class="bg-gray-50 min-h-screen pb-28">
@@ -288,7 +292,8 @@
       appId: "1:361272465639:web:21243dde4a27584e1b6a42"
     };
 
-    const GEMINI_KEY = "YOUR_GEMINI_API_KEY"; // 🔑 Replace this
+     const GEMINI_KEY = "AQ.Ab8RN6KDKQgWmH7RTqXCPGWG-vYq3KUmuYbS1y3ccz7VehgYbA"; 
+
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
@@ -601,5 +606,6 @@ Keep response under 80 words, practical and data-driven.` }]
     loadDashboard();
   </script>
   <script src="js/global.js"></script>
+    <script src="js/global.js"></script>
 </body>
 </html>
