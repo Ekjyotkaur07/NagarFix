@@ -34,6 +34,10 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     input, textarea, select { outline: none; }
     input:focus, textarea:focus { border-color: #16a34a !important; box-shadow: 0 0 0 3px rgba(22,163,74,0.1); }
+    @keyframes scanMove { 0% { top: 0%; } 100% { top: 100%; } }
+    #scanLine.scanning { animation: scanMove 1.8s ease-in-out infinite alternate; }
+    @keyframes stepFade { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
+    .step-fade { animation: stepFade 0.3s ease forwards; }
     @media (min-width: 1024px) {
       body { background: #f0fdf4; }
       .max-w-xl { background: #f9fafb; min-height: 100vh; box-shadow: 0 0 60px rgba(0,0,0,0.04); }
@@ -146,9 +150,23 @@
         <!-- Preview -->
         <div id="photoPreview" class="hidden mt-3 relative">
           <img id="previewImg" src="" alt="preview" class="w-full h-48 object-cover rounded-xl"/>
-          <button onclick="clearPhoto()" class="absolute top-2 right-2 bg-red-500 text-white w-7 h-7 rounded-full flex items-center justify-center">
+          <button onclick="clearPhoto()" class="absolute top-2 right-2 bg-red-500 text-white w-7 h-7 rounded-full flex items-center justify-center z-20">
             <i class="ti ti-x text-sm"></i>
           </button>
+
+          <!-- AI SCAN OVERLAY -->
+          <div id="scanOverlay" class="absolute inset-0 rounded-xl overflow-hidden hidden">
+            <div class="absolute inset-0 bg-black/40"></div>
+            <div id="scanLine" class="absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-green-400 to-transparent shadow-lg" style="box-shadow:0 0 20px 4px rgba(74,222,128,0.8)"></div>
+            <div class="absolute inset-0" style="background-image:linear-gradient(rgba(74,222,128,0.08) 1px,transparent 1px),linear-gradient(90deg,rgba(74,222,128,0.08) 1px,transparent 1px);background-size:20px 20px"></div>
+            <div class="absolute bottom-2 left-2 right-2 bg-black/60 backdrop-blur rounded-lg px-3 py-2">
+              <p id="scanStepText" class="text-xs text-green-300 font-mono flex items-center gap-2">
+                <span class="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse"></span>
+                Uploading...
+              </p>
+            </div>
+          </div>
+
           <div id="uploadStatus" class="mt-2 text-xs text-gray-500 flex items-center gap-2">
             <div class="spinner"></div> Uploading photo...
           </div>
@@ -369,9 +387,11 @@
     const db = getFirestore(app);
 
     // ── CONFIG ─────────────────────────────────────────────
-     const GEMINI_KEY = "AQ.Ab8RN6KDKQgWmH7RTqXCPGWG-vYq3KUmuYbS1y3ccz7VehgYbA"; 
+   
+    const GEMINI_KEY = "AQ.Ab8RN6KDKQgWmH7RTqXCPGWG-vYq3KUmuYbS1y3ccz7VehgYbA"; 
     const CLOUDINARY_CLOUD = "nmdddxk0"; 
-    const CLOUDINARY_PRESET = "nagarfix"; 
+    const CLOUDINARY_PRESET = "nagarfix";  
+
 
     // ── STATE ──────────────────────────────────────────────
     let currentUser = null;
@@ -418,8 +438,24 @@
       reader.readAsDataURL(file);
     };
 
+    function setScanStep(text, icon = 'pulse') {
+      const el = document.getElementById('scanStepText');
+      el.classList.remove('step-fade');
+      void el.offsetWidth; // restart animation
+      el.classList.add('step-fade');
+      const dot = icon === 'pulse' ? '<span class="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse"></span>' : '<i class="ti ti-check text-green-400"></i>';
+      el.innerHTML = `${dot} ${text}`;
+    }
+
     async function uploadToCloudinary(file, base64) {
       const statusEl = document.getElementById('uploadStatus');
+      const scanOverlay = document.getElementById('scanOverlay');
+      const scanLine = document.getElementById('scanLine');
+
+      scanOverlay.classList.remove('hidden');
+      scanLine.classList.add('scanning');
+      scanLine.style.top = '0%';
+      setScanStep('Uploading...');
       statusEl.innerHTML = '<div class="spinner"></div><span>Uploading photo...</span>';
 
       try {
@@ -433,11 +469,13 @@
         const data = await res.json();
         uploadedPhotoURL = data.secure_url;
         statusEl.innerHTML = '<i class="ti ti-check text-green-500"></i><span class="text-green-600">Photo uploaded!</span>';
+        setScanStep('AI scanning...');
         await analyzeWithGemini(base64.split(',')[1]);
         await checkDuplicates();
       } catch(err) {
         console.error(err);
         statusEl.innerHTML = '<i class="ti ti-alert-circle text-red-400"></i><span class="text-red-500">Upload failed. Continuing without photo.</span>';
+        setScanStep('AI scanning...');
         await analyzeWithGemini(base64.split(',')[1]);
       }
     }
@@ -448,6 +486,8 @@
       document.getElementById('uploadZone').classList.remove('hidden');
       document.getElementById('aiResult').classList.add('hidden');
       document.getElementById('photoInput').value = '';
+      document.getElementById('scanOverlay').classList.add('hidden');
+      document.getElementById('scanLine').classList.remove('scanning');
       aiData = {};
     };
 
@@ -490,6 +530,11 @@ Analyze this image and respond ONLY with a valid JSON object (no markdown, no ex
         const clean = text.replace(/```json|```/g, '').trim();
         aiData = JSON.parse(clean);
 
+        setScanStep('Issue detected', 'check');
+        await new Promise(r => setTimeout(r, 500));
+        setScanStep(`${aiData.categoryLabel || aiData.category} · ${aiData.severity} severity`, 'check');
+        await new Promise(r => setTimeout(r, 600));
+
         // Populate AI result card
         document.getElementById('aiCategory').textContent = aiData.categoryLabel || aiData.category || '—';
         const sevEl = document.getElementById('aiSeverity');
@@ -500,6 +545,15 @@ Analyze this image and respond ONLY with a valid JSON object (no markdown, no ex
 
         document.getElementById('aiLoading').classList.add('hidden');
         document.getElementById('aiResult').classList.remove('hidden');
+
+        // Fade out scan overlay
+        document.getElementById('scanLine').classList.remove('scanning');
+        document.getElementById('scanOverlay').style.transition = 'opacity 0.5s';
+        document.getElementById('scanOverlay').style.opacity = '0';
+        setTimeout(() => {
+          document.getElementById('scanOverlay').classList.add('hidden');
+          document.getElementById('scanOverlay').style.opacity = '1';
+        }, 500);
 
         // Auto-fill form fields
         if (aiData.title) document.getElementById('issueTitle').value = aiData.title;
@@ -514,6 +568,8 @@ Analyze this image and respond ONLY with a valid JSON object (no markdown, no ex
       } catch(err) {
         console.error('Gemini error:', err);
         document.getElementById('aiLoading').classList.add('hidden');
+        document.getElementById('scanOverlay').classList.add('hidden');
+        document.getElementById('scanLine').classList.remove('scanning');
       }
     }
 
