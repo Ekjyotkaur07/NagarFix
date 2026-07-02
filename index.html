@@ -43,7 +43,7 @@
   </style>
 </head>
 <body class="bg-gray-50 text-gray-900">
-
+ <script type="module" src="js/route-guard.js"></script>
   <!-- NAV -->
   <nav class="bg-white nav-shadow sticky top-0 z-50 px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-2">
@@ -62,16 +62,19 @@
       <button id="darkToggle" onclick="toggleDarkMode()" title="Toggle dark mode">
         <i class="ti ti-moon" style="font-size:16px"></i>
       </button>
-      <button onclick="signInWithGoogle()" id="loginBtn"
-        class="bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors flex items-center gap-2">
-        <i class="ti ti-brand-google"></i> Sign in
-      </button>
-      <a href="profile.html" id="userInfo" class="hidden items-center gap-2 hover:bg-gray-50 rounded-xl pl-1 pr-2 py-1 transition-colors">
-        <img id="userPhoto" src="" onerror="this.style.display='none';document.getElementById('userInitial').style.display='flex'"
-          class="w-8 h-8 rounded-full border-2 border-green-200 object-cover" alt="profile"/>
-        <span id="userInitial" class="hidden w-8 h-8 rounded-full bg-green-600 text-white text-sm font-bold items-center justify-center"></span>
-        <span id="userName" class="text-sm font-medium text-gray-700 hidden sm:inline"></span>
-      </a>
+     <a href="login.html" id="loginBtn"
+  class="bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors flex items-center gap-2">
+  <i class="ti ti-login"></i> Sign in
+</a>
+     <a href="profile.html" id="userInfo" class="hidden items-center gap-2 hover:bg-gray-50 rounded-xl pl-1 pr-2 py-1 transition-colors">
+  <img id="userPhoto" src="" onerror="this.style.display='none';document.getElementById('userInitial').style.display='flex'"
+    class="w-8 h-8 rounded-full border-2 border-green-200 object-cover" alt="profile"/>
+  <span id="userInitial" class="hidden w-8 h-8 rounded-full bg-green-600 text-white text-sm font-bold items-center justify-center"></span>
+  <span id="userName" class="text-sm font-medium text-gray-700 hidden sm:inline"></span>
+  <button onclick="handleLogout()" class="text-sm text-gray-400 hover:text-red-500 transition-colors ml-1">
+    <i class="ti ti-logout"></i>
+  </button>
+</a>
     </div>
   </nav>
 
@@ -311,12 +314,7 @@
       }
     });
 
-    window.signInWithGoogle = async () => {
-      try { await signInWithPopup(auth, provider); } catch(e) { console.error(e); }
-    };
-    window.logoutUser = async () => {
-      await signOut(auth);
-    };
+    
 
     // Load recent issues
     async function loadRecentIssues() {
@@ -402,7 +400,13 @@
       });
     }, { threshold: 0.15 });
     document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+    window.handleLogout = async () => {
+  sessionStorage.setItem('nagarfix-logout', 'true');
+  await signOut(auth);
+  window.location.href = 'login.html';
+};
   </script>
   <script src="js/global.js"></script>
+  
 </body>
 </html>
